@@ -3,6 +3,7 @@ export const actionLabels: Record<string,string> = {
   auth_login:"تسجيل الدخول", auth_logout:"تسجيل الخروج", password_changed:"تغيير كلمة المرور",
   sale_created:"إنشاء فاتورة بيع", sale_edited:"تعديل فاتورة بيع", sale_cancelled:"إلغاء فاتورة بيع", sale_payment_recorded:"تسجيل دفعة بيع", sale_payment_reversed:"عكس دفعة بيع",
   purchase_created:"إنشاء فاتورة شراء", purchase_edited:"تعديل فاتورة شراء", purchase_cancelled:"إلغاء فاتورة شراء", purchase_payment_recorded:"تسجيل دفعة شراء", purchase_payment_reversed:"عكس دفعة شراء",
+  payment_edited:"تعديل دفعة",
   purchase_commission_closed:"إغلاق تسوية أمانة", purchase_commission_reversed:"عكس تسوية أمانة",
   backup_created:"إنشاء نسخة احتياطية", backup_restored:"استعادة نسخة احتياطية",
 };
@@ -34,6 +35,8 @@ export const activityFieldLabels: Record<string, string> = {
   isActive: "نشط", is_edited: "معدّلة", edit_count: "عدد التعديلات", last_edited_at: "آخر تعديل", last_edited_by: "آخر مستخدم عدّل",
   added_items: "عدد الأصناف المضافة", added_total: "إجمالي الإضافة", settlement_id: "رقم التسوية",
   payment_id: "رقم الدفعة", invoice_id: "رقم الفاتورة", amount_base: "المبلغ بالعملة الأساسية",
+  delta_amount: "فرق المبلغ", delta_amount_base: "فرق المبلغ بالعملة الأساسية",
+  adjustment_cashbox_transaction_id: "حركة تسوية الصندوق",
   cashbox_transaction_id: "حركة الصندوق الأصلية", reversal_cashbox_transaction_id: "حركة الصندوق العكسية",
   old_paid_amount: "المدفوع قبل العكس", new_paid_amount: "المدفوع بعد العكس",
   old_remaining_amount: "المتبقي قبل العكس", new_remaining_amount: "المتبقي بعد العكس",

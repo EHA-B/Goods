@@ -221,8 +221,44 @@ type PaymentRecord = {
   balance_after: number | null;
   reversal_reason: string | null;
   notes: string | null;
+  is_edited?: boolean | number;
+  edit_count?: number;
+  last_edited_at?: string | null;
+  last_edited_by?: number | null;
   created_at: string | null;
   updated_at: string | null;
+};
+
+type UpdatePaymentInput = {
+  amount: number;
+  notes?: string | null;
+};
+
+type PaymentEditArchiveEntry = {
+  id: number;
+  payment_id: number;
+  user_id: number | null;
+  user_name: string;
+  created_at: string;
+  old_data: {
+    amount?: number;
+    amount_base?: number;
+    currency?: string;
+    notes?: string | null;
+    balance_after?: number | null;
+    edit_count?: number;
+  } | null;
+  new_data: {
+    amount?: number;
+    amount_base?: number;
+    delta_amount?: number;
+    delta_amount_base?: number;
+    currency?: string;
+    notes?: string | null;
+    balance_after?: number | null;
+    adjustment_cashbox_transaction_id?: number | null;
+    edit_count?: number;
+  } | null;
 };
 
 type RecordSalePaymentInput = {
@@ -599,6 +635,8 @@ interface Window {
       recordGeneralPayment(input: { party_type: string; party_id: number; cashbox_id: number; amount: number; payment_date: string; notes?: string }): Promise<any>;
       reverseSale(paymentId: number, reason: string, password: string): Promise<{ reversedPayment: PaymentRecord; invoice: SaleInvoiceRecord; cashbox: CashboxApiRecord }>;
       reversePurchase(paymentId: number, reason: string, password: string): Promise<{ reversedPayment: PaymentRecord; invoice: PurchaseInvoiceRecord; cashbox: CashboxApiRecord }>;
+      update(paymentId: number, input: UpdatePaymentInput, password: string): Promise<{ payment: PaymentRecord; invoice: SaleInvoiceRecord | PurchaseInvoiceRecord | null; cashbox: CashboxApiRecord; party: PartyApiRecord | null }>;
+      getEditHistory(paymentId: number): Promise<PaymentEditArchiveEntry[]>;
     };
     purchases: {
       get(id: number): Promise<PurchaseInvoiceRecord>;

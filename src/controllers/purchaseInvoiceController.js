@@ -62,6 +62,28 @@ async function ensureInvoiceEditAuditColumns(db) {
     }
 }
 
+async function ensureConsignmentSettlementCostColumns(db) {
+    const tableName = 'consignment_settlements';
+    const columns = await dbAll(db, `PRAGMA table_info(${tableName})`);
+    const names = new Set(columns.map((column) => String(column.name)));
+
+    const additions = [
+        ['transport_cost', 'REAL NOT NULL DEFAULT 0'],
+        ['transport_cost_bearer', "TEXT NOT NULL DEFAULT 'company'"],
+        ['emptying_cost', 'REAL NOT NULL DEFAULT 0'],
+        ['emptying_cost_bearer', "TEXT NOT NULL DEFAULT 'company'"],
+    ];
+
+    for (const [columnName, definition] of additions) {
+        if (!names.has(columnName)) {
+            await dbRun(
+                db,
+                `ALTER TABLE ${tableName} ADD COLUMN ${columnName} ${definition}`
+            );
+        }
+    }
+}
+
 async function addProductUnifiedStock(db, productId, addedQuantity, unitPriceBase) {
     const product = await dbGet(db, 'SELECT id, name, stock_quantity, avg_cost_base FROM products WHERE id = ?', [productId]);
     if (!product) {
@@ -316,12 +338,12 @@ class PurchaseInvoiceController {
                 throw { code: 'VALIDATION_ERROR', message: 'الخصم لا يمكن أن يتجاوز المجموع الفرعي' };
             }
 
-            const normalizedTransportCost = normalizeAmount(Number(transport_cost) || 0);
-            const normalizedEmptyingCost  = normalizeAmount(Number(emptying_cost)  || 0);
+            const normalizedTransportCost = invoice_type === 'consignment' ? 0 : normalizeAmount(Number(transport_cost) || 0);
+            const normalizedEmptyingCost  = invoice_type === 'consignment' ? 0 : normalizeAmount(Number(emptying_cost)  || 0);
             if (normalizedTransportCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة النقل لا يمكن أن تكون سالبة' };
             if (normalizedEmptyingCost  < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة العتالة لا يمكن أن تكون سالبة' };
-            const normalizedTransportBearer = transport_cost_bearer === 'supplier' ? 'supplier' : 'company';
-            const normalizedEmptyingBearer = emptying_cost_bearer === 'supplier' ? 'supplier' : 'company';
+            const normalizedTransportBearer = invoice_type === 'consignment' ? 'company' : (transport_cost_bearer === 'supplier' ? 'supplier' : 'company');
+            const normalizedEmptyingBearer = invoice_type === 'consignment' ? 'company' : (emptying_cost_bearer === 'supplier' ? 'supplier' : 'company');
             const transportEffect = normalizedTransportCost * (normalizedTransportBearer === 'company' ? 1 : -1);
             const emptyingEffect = normalizedEmptyingCost * (normalizedEmptyingBearer === 'company' ? 1 : -1);
             const totalAmount = normalizeAmount(itemsTotal + transportEffect + emptyingEffect);
@@ -425,19 +447,26 @@ class PurchaseInvoiceController {
                     [payBox, invoiceId, cashboxAmount, balBefore, balAfter, payDate, `دفعة أولى فاتورة شراء #${invNumber}`]
                 );
 
+                let supplierBalanceBefore = null;
+                let supplierBalanceAfter = null;
+                if (supplier_id) {
+                    const payBaseAmount = toBaseAmount(payAmount, invoiceRate);
+                    const supplierRow = await dbGet(db, 'SELECT balance FROM suppliers WHERE id = ?', [supplier_id]);
+                    supplierBalanceBefore = normalizeAmount(supplierRow?.balance ?? 0);
+                    supplierBalanceAfter = Math.round((supplierBalanceBefore - payBaseAmount) * 100) / 100;
+                    await dbRun(db,
+                        `UPDATE suppliers SET balance = ?, updated_at = datetime('now') WHERE id = ?`,
+                        [supplierBalanceAfter, supplier_id]
+                    );
+                }
+
                 await dbRun(db,
                     `INSERT INTO payments
                        (party_type, party_id, payment_type, invoice_id, cashbox_id, amount, currency, exchange_rate, amount_base, payment_date,
-                        status, cashbox_transaction_id, notes, created_at, updated_at)
-                     VALUES ('supplier', ?, 'purchase', ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, datetime('now'), datetime('now'))`,
+                        status, cashbox_transaction_id, balance_before, balance_after, notes, created_at, updated_at)
+                     VALUES ('supplier', ?, 'purchase', ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, datetime('now'), datetime('now'))`,
                     [supplier_id, invoiceId, payBox, cashboxAmount, cashbox.currency, paymentExchangeRate,
-                     payBaseAmountCashbox, payDate, cbtId, initial_payment.notes ?? null]
-                );
-
-                const payBaseAmount = toBaseAmount(payAmount, invoiceRate);
-                await dbRun(db,
-                    `UPDATE suppliers SET balance = balance - ?, updated_at = datetime('now') WHERE id = ?`,
-                    [payBaseAmount, supplier_id]
+                     payBaseAmountCashbox, payDate, cbtId, supplierBalanceBefore, supplierBalanceAfter, initial_payment.notes ?? null]
                 );
 
                 finalPaid = payAmount;
@@ -728,12 +757,12 @@ class PurchaseInvoiceController {
             }
 
             const { normalizedItems, subtotal, discountAmount, totalAmount: itemsTotal } = calculateInvoiceTotals(mappedItems, discount_amount);
-            const normalizedTransportCost = normalizeAmount(Number(transport_cost) || 0);
-            const normalizedEmptyingCost = normalizeAmount(Number(emptying_cost) || 0);
+            const normalizedTransportCost = invoice_type === 'consignment' ? 0 : normalizeAmount(Number(transport_cost) || 0);
+            const normalizedEmptyingCost = invoice_type === 'consignment' ? 0 : normalizeAmount(Number(emptying_cost) || 0);
             if (normalizedTransportCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة النقل لا يمكن أن تكون سالبة' };
             if (normalizedEmptyingCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة العتالة لا يمكن أن تكون سالبة' };
-            const normalizedTransportBearer = transport_cost_bearer === 'supplier' ? 'supplier' : 'company';
-            const normalizedEmptyingBearer = emptying_cost_bearer === 'supplier' ? 'supplier' : 'company';
+            const normalizedTransportBearer = invoice_type === 'consignment' ? 'company' : (transport_cost_bearer === 'supplier' ? 'supplier' : 'company');
+            const normalizedEmptyingBearer = invoice_type === 'consignment' ? 'company' : (emptying_cost_bearer === 'supplier' ? 'supplier' : 'company');
             const transportEffect = normalizedTransportCost * (normalizedTransportBearer === 'company' ? 1 : -1);
             const emptyingEffect = normalizedEmptyingCost * (normalizedEmptyingBearer === 'company' ? 1 : -1);
             const totalAmount = normalizeAmount(itemsTotal + transportEffect + emptyingEffect);
@@ -914,6 +943,7 @@ class PurchaseInvoiceController {
                         remaining_amount: remainingAmount,
                         currency: nextCurrency,
                         exchange_rate: nextRate,
+                        notes: notes ?? null,
                         items: normalizedItems.map((x) => ({ product_id: x.product_id, quantity: x.quantity, stock_weight: x.stock_weight, purchase_price: x.purchase_price, notes: x.notes ?? null })),
                     }),
                 ]
@@ -1182,6 +1212,7 @@ class PurchaseInvoiceController {
         if (!invoiceId) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'purchase_invoice_items');
+        await ensureConsignmentSettlementCostColumns(db);
 
         const invoice = await dbGet(db, 'SELECT * FROM purchase_invoices WHERE id = ?', [invoiceId]);
         if (!invoice) throw { code: 'PURCHASE_NOT_FOUND', message: 'الفاتورة غير موجودة' };
@@ -1309,6 +1340,10 @@ class PurchaseInvoiceController {
                 commission_amount: normalizeAmount(settlement.commission_amount),
                 supplier_share: normalizeAmount(settlement.supplier_share),
                 prepaid_amount: normalizeAmount(settlement.prepaid_amount ?? 0),
+                transport_cost: normalizeAmount(settlement.transport_cost ?? 0),
+                transport_cost_bearer: settlement.transport_cost_bearer === 'supplier' ? 'supplier' : 'company',
+                emptying_cost: normalizeAmount(settlement.emptying_cost ?? 0),
+                emptying_cost_bearer: settlement.emptying_cost_bearer === 'supplier' ? 'supplier' : 'company',
                 cashbox_id: Number(settlement.cashbox_id),
                 returned_quantity: 0,
                 spoilage_quantity: 0,
@@ -1322,13 +1357,27 @@ class PurchaseInvoiceController {
 
     async previewConsignmentClosing(invoiceId, input) {
         if (!invoiceId) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
-        const { commission_percentage, cashbox_id } = input || {};
+        const {
+            commission_percentage,
+            cashbox_id,
+            transport_cost = 0,
+            transport_cost_bearer = 'company',
+            emptying_cost = 0,
+            emptying_cost_bearer = 'company',
+        } = input || {};
 
         const commPct = Number(commission_percentage);
         if (!Number.isFinite(commPct) || commPct < 0 || commPct > 100) {
             throw { code: 'INVALID_COMMISSION_PERCENTAGE', message: 'نسبة العمولة يجب أن تكون بين 0 و100' };
         }
         if (!cashbox_id) throw { code: 'VALIDATION_ERROR', message: 'الصندوق مطلوب' };
+
+        const normalizedTransportCost = normalizeAmount(Number(transport_cost) || 0);
+        const normalizedEmptyingCost = normalizeAmount(Number(emptying_cost) || 0);
+        if (normalizedTransportCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة النقل لا يمكن أن تكون سالبة' };
+        if (normalizedEmptyingCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة العتالة لا يمكن أن تكون سالبة' };
+        const normalizedTransportBearer = transport_cost_bearer === 'supplier' ? 'supplier' : 'company';
+        const normalizedEmptyingBearer = emptying_cost_bearer === 'supplier' ? 'supplier' : 'company';
 
         const db = await dbmanager.init();
         const invoice = await dbGet(db, 'SELECT * FROM purchase_invoices WHERE id = ?', [invoiceId]);
@@ -1354,8 +1403,19 @@ class PurchaseInvoiceController {
 
         const commissionAmount = normalizeAmount((totalSalesAmount * commPct) / 100);
         const supplierShareBase = normalizeAmount(totalSalesAmount - commissionAmount);
+        const supplierCostsDeduction = normalizeAmount(
+            (normalizedTransportBearer === 'supplier' ? normalizedTransportCost : 0) +
+            (normalizedEmptyingBearer === 'supplier' ? normalizedEmptyingCost : 0)
+        );
+        if (supplierCostsDeduction > supplierShareBase + 0.001) {
+            throw {
+                code: 'VALIDATION_ERROR',
+                message: 'تكاليف النقل والعتالة على المورد لا يمكن أن تتجاوز حصة المورد من المبيعات',
+            };
+        }
+        const adjustedSupplierShare = normalizeAmount(Math.max(0, supplierShareBase - supplierCostsDeduction));
         const prepaidAmount = normalizeAmount(invoice.paid_amount ?? 0);
-        const netSupplierPayout = normalizeAmount(Math.max(0, supplierShareBase - prepaidAmount));
+        const netSupplierPayout = normalizeAmount(Math.max(0, adjustedSupplierShare - prepaidAmount));
 
         const cashboxBalance = normalizeAmount(cashbox.balance);
         if (netSupplierPayout > cashboxBalance + 0.001) {
@@ -1363,7 +1423,7 @@ class PurchaseInvoiceController {
         }
 
         const calculationHash = crypto.createHash('sha256').update(
-            `${invoiceId}_${totalSalesAmount}_${soldQuantity}_${prepaidAmount}_${commPct}_${invoiceCurrency}_${invoiceRate}_${cashbox_id}`
+            `${invoiceId}_${totalSalesAmount}_${soldQuantity}_${prepaidAmount}_${commPct}_${invoiceCurrency}_${invoiceRate}_${cashbox_id}_${normalizedTransportCost}_${normalizedTransportBearer}_${normalizedEmptyingCost}_${normalizedEmptyingBearer}`
         ).digest('hex');
 
         return {
@@ -1372,9 +1432,14 @@ class PurchaseInvoiceController {
             commission_percentage:    commPct,
             commission_amount:        commissionAmount,
             supplier_share_base:      supplierShareBase,
+            transport_cost:           normalizedTransportCost,
+            transport_cost_bearer:    normalizedTransportBearer,
+            emptying_cost:            normalizedEmptyingCost,
+            emptying_cost_bearer:     normalizedEmptyingBearer,
+            supplier_costs_deduction: supplierCostsDeduction,
             spoilage_value:           0,
             return_value:             0,
-            adjusted_supplier_share:  supplierShareBase,
+            adjusted_supplier_share:  adjustedSupplierShare,
             prepaid_amount:           prepaidAmount,
             net_supplier_payout:      netSupplierPayout,
             remaining_quantity:       0,
@@ -1389,7 +1454,17 @@ class PurchaseInvoiceController {
 
     async closeCommission(invoiceId, input) {
         if (!invoiceId) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
-        const { commission_percentage, cashbox_id, calculation_hash, notes, settlement_date } = input || {};
+        const {
+            commission_percentage,
+            cashbox_id,
+            calculation_hash,
+            notes,
+            settlement_date,
+            transport_cost = 0,
+            transport_cost_bearer = 'company',
+            emptying_cost = 0,
+            emptying_cost_bearer = 'company',
+        } = input || {};
         if (!calculation_hash) throw { code: 'VALIDATION_ERROR', message: 'يجب تنفيذ المعاينة قبل التسوية' };
         if (!/^\d{4}-\d{2}-\d{2}$/.test(String(settlement_date || ''))) {
             throw { code: 'INVALID_SETTLEMENT_DATE', message: 'تاريخ التسوية غير صالح' };
@@ -1400,7 +1475,15 @@ class PurchaseInvoiceController {
         }
         if (!cashbox_id) throw { code: 'VALIDATION_ERROR', message: 'الصندوق مطلوب' };
 
+        const normalizedTransportCost = normalizeAmount(Number(transport_cost) || 0);
+        const normalizedEmptyingCost = normalizeAmount(Number(emptying_cost) || 0);
+        if (normalizedTransportCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة النقل لا يمكن أن تكون سالبة' };
+        if (normalizedEmptyingCost < 0) throw { code: 'VALIDATION_ERROR', message: 'تكلفة العتالة لا يمكن أن تكون سالبة' };
+        const normalizedTransportBearer = transport_cost_bearer === 'supplier' ? 'supplier' : 'company';
+        const normalizedEmptyingBearer = emptying_cost_bearer === 'supplier' ? 'supplier' : 'company';
+
         const db = await dbmanager.init();
+        await ensureConsignmentSettlementCostColumns(db);
         try {
             await dbRun(db, 'BEGIN TRANSACTION');
 
@@ -1434,7 +1517,7 @@ class PurchaseInvoiceController {
 
             const prepaidAmount = normalizeAmount(invoice.paid_amount ?? 0);
             const expectedHash = crypto.createHash('sha256').update(
-                `${invoiceId}_${totalSalesAmount}_${soldQuantity}_${prepaidAmount}_${commPct}_${invoiceCurrency}_${invoiceRate}_${cashbox_id}`
+                `${invoiceId}_${totalSalesAmount}_${soldQuantity}_${prepaidAmount}_${commPct}_${invoiceCurrency}_${invoiceRate}_${cashbox_id}_${normalizedTransportCost}_${normalizedTransportBearer}_${normalizedEmptyingCost}_${normalizedEmptyingBearer}`
             ).digest('hex');
 
             if (calculation_hash !== expectedHash) {
@@ -1446,7 +1529,18 @@ class PurchaseInvoiceController {
 
             const commissionAmount = normalizeAmount((totalSalesAmount * commPct) / 100);
             const supplierShareBase = normalizeAmount(totalSalesAmount - commissionAmount);
-            const netSupplierPayout = normalizeAmount(Math.max(0, supplierShareBase - prepaidAmount));
+            const supplierCostsDeduction = normalizeAmount(
+                (normalizedTransportBearer === 'supplier' ? normalizedTransportCost : 0) +
+                (normalizedEmptyingBearer === 'supplier' ? normalizedEmptyingCost : 0)
+            );
+            if (supplierCostsDeduction > supplierShareBase + 0.001) {
+                throw {
+                    code: 'VALIDATION_ERROR',
+                    message: 'تكاليف النقل والعتالة على المورد لا يمكن أن تتجاوز حصة المورد من المبيعات',
+                };
+            }
+            const adjustedSupplierShare = normalizeAmount(Math.max(0, supplierShareBase - supplierCostsDeduction));
+            const netSupplierPayout = normalizeAmount(Math.max(0, adjustedSupplierShare - prepaidAmount));
 
             const currentBalance = normalizeAmount(cashbox.balance);
             if (netSupplierPayout > currentBalance + 0.001) {
@@ -1459,10 +1553,12 @@ class PurchaseInvoiceController {
             const { lastID: settlementId } = await dbRun(db, `
                 INSERT INTO consignment_settlements
                 (purchase_invoice_id, settlement_number, settlement_date, sold_quantity, total_sales_amount,
-                 commission_percentage, commission_amount, supplier_share, prepaid_amount, cashbox_id, currency,
+                 commission_percentage, commission_amount, supplier_share, prepaid_amount,
+                 transport_cost, transport_cost_bearer, emptying_cost, emptying_cost_bearer,
+                 cashbox_id, currency,
                  remaining_stock_policy, returned_quantity, spoilage_quantity, carried_quantity,
                  spoilage_value, return_value, status, notes, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', 0, 0, 0, 0, 0, 'completed', ?, datetime('now'), datetime('now'))
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', 0, 0, 0, 0, 0, 'completed', ?, datetime('now'), datetime('now'))
             `, [
                 invoiceId,
                 settlementNumber,
@@ -1471,8 +1567,12 @@ class PurchaseInvoiceController {
                 totalSalesAmount,
                 commPct,
                 commissionAmount,
-                supplierShareBase,
+                adjustedSupplierShare,
                 prepaidAmount,
+                normalizedTransportCost,
+                normalizedTransportBearer,
+                normalizedEmptyingCost,
+                normalizedEmptyingBearer,
                 cashbox_id,
                 invoiceCurrency,
                 notes ?? null,
@@ -1498,7 +1598,26 @@ class PurchaseInvoiceController {
                 ]);
             }
 
-            // Withdraw supplier share (net of prepaid) from the selected cashbox
+            // Clear the consignment invoice's remaining estimated balance from the supplier's ledger
+            let supplierBalanceBefore = null;
+            let supplierBalanceAfter = null;
+            const openRemainingBase = toBaseAmount(normalizeAmount(invoice.remaining_amount ?? 0), invoiceRate);
+            if (invoice.supplier_id) {
+                const supplierRow = await dbGet(db, 'SELECT balance FROM suppliers WHERE id = ?', [invoice.supplier_id]);
+                supplierBalanceBefore = normalizeAmount(supplierRow?.balance ?? 0);
+                supplierBalanceAfter = openRemainingBase > 0
+                    ? Math.round((supplierBalanceBefore - openRemainingBase) * 100) / 100
+                    : supplierBalanceBefore;
+                if (openRemainingBase > 0) {
+                    await dbRun(
+                        db,
+                        `UPDATE suppliers SET balance = ?, updated_at = datetime('now') WHERE id = ?`,
+                        [supplierBalanceAfter, invoice.supplier_id]
+                    );
+                }
+            }
+
+            // Withdraw supplier share (net of supplier costs & prepaid) from the selected cashbox
             let paymentId = null;
             let cashboxTransactionId = null;
             if (netSupplierPayout > 0) {
@@ -1513,8 +1632,8 @@ class PurchaseInvoiceController {
 
                 const { lastID: payId } = await dbRun(db, `
                     INSERT INTO payments
-                    (party_type, party_id, payment_type, invoice_id, cashbox_id, amount, currency, exchange_rate, amount_base, payment_date, payment_method, status, cashbox_transaction_id, notes, created_at, updated_at)
-                    VALUES ('supplier', ?, 'purchase', ?, ?, ?, ?, ?, ?, ?, 'cash', 'active', ?, ?, datetime('now'), datetime('now'))
+                    (party_type, party_id, payment_type, invoice_id, cashbox_id, amount, currency, exchange_rate, amount_base, payment_date, payment_method, status, cashbox_transaction_id, balance_before, balance_after, notes, created_at, updated_at)
+                    VALUES ('supplier', ?, 'purchase', ?, ?, ?, ?, ?, ?, ?, 'cash', 'active', ?, ?, ?, ?, datetime('now'), datetime('now'))
                 `, [
                     invoice.supplier_id,
                     invoiceId,
@@ -1525,19 +1644,64 @@ class PurchaseInvoiceController {
                     toBaseAmount(netSupplierPayout, invoiceRate),
                     settlement_date,
                     payoutMovementId,
+                    supplierBalanceBefore,
+                    supplierBalanceAfter,
                     `تسوية أمانة ${settlementNumber}`,
                 ]);
                 paymentId = payId;
             }
 
-            // Clear the consignment invoice's remaining estimated balance from the supplier's ledger
-            const openRemainingBase = toBaseAmount(normalizeAmount(invoice.remaining_amount ?? 0), invoiceRate);
-            if (openRemainingBase > 0 && invoice.supplier_id) {
-                await dbRun(
-                    db,
-                    `UPDATE suppliers SET balance = balance - ?, updated_at = datetime('now') WHERE id = ?`,
-                    [openRemainingBase, invoice.supplier_id]
-                );
+            // Record company-borne transport & emptying costs as expense transactions
+            await dbRun(db, `DELETE FROM transactions
+                WHERE cashbox_id IS NULL
+                  AND reference_number = ?
+                  AND (description LIKE 'تكلفة نقل — فاتورة شراء #%'
+                    OR description LIKE 'تكلفة عتالة — فاتورة شراء #%')`, [invoice.invoice_number]);
+
+            if (normalizedTransportCost > 0 && normalizedTransportBearer === 'company') {
+                try {
+                    const transportCat = await dbGet(db,
+                        `SELECT id FROM transaction_categories WHERE type = 'expense' AND isActive = 1 AND (name LIKE '%نقل%' OR name LIKE '%شحن%') LIMIT 1`
+                    ) ?? await dbGet(db,
+                        `SELECT id FROM transaction_categories WHERE type = 'expense' AND isActive = 1 ORDER BY id ASC LIMIT 1`
+                    );
+                    if (transportCat) {
+                        await dbRun(db,
+                            `INSERT INTO transactions
+                               (category_id, cashbox_id, amount, direction, transaction_date,
+                                description, reference_number, notes, status, created_at, updated_at)
+                             VALUES (?, NULL, ?, 'expense', ?, ?, ?, ?, 'active', datetime('now'), datetime('now'))`,
+                            [transportCat.id, normalizedTransportCost, settlement_date,
+                             `تكلفة نقل — فاتورة شراء #${invoice.invoice_number}`, invoice.invoice_number,
+                             `تكلفة نقل بضاعة مرتبطة بتسوية الأمانة ${settlementNumber}`]
+                        );
+                    }
+                } catch (txErr) {
+                    console.error('[ConsignmentSettlement] Failed to record transport_cost transaction:', txErr);
+                }
+            }
+
+            if (normalizedEmptyingCost > 0 && normalizedEmptyingBearer === 'company') {
+                try {
+                    const emptyingCat = await dbGet(db,
+                        `SELECT id FROM transaction_categories WHERE type = 'expense' AND isActive = 1 AND (name LIKE '%عتال%' OR name LIKE '%تفريغ%') LIMIT 1`
+                    ) ?? await dbGet(db,
+                        `SELECT id FROM transaction_categories WHERE type = 'expense' AND isActive = 1 ORDER BY id ASC LIMIT 1`
+                    );
+                    if (emptyingCat) {
+                        await dbRun(db,
+                            `INSERT INTO transactions
+                               (category_id, cashbox_id, amount, direction, transaction_date,
+                                description, reference_number, notes, status, created_at, updated_at)
+                             VALUES (?, NULL, ?, 'expense', ?, ?, ?, ?, 'active', datetime('now'), datetime('now'))`,
+                            [emptyingCat.id, normalizedEmptyingCost, settlement_date,
+                             `تكلفة عتالة — فاتورة شراء #${invoice.invoice_number}`, invoice.invoice_number,
+                             `تكلفة تفريغ بضاعة (عتالة) مرتبطة بتسوية الأمانة ${settlementNumber}`]
+                        );
+                    }
+                } catch (txErr) {
+                    console.error('[ConsignmentSettlement] Failed to record emptying_cost transaction:', txErr);
+                }
             }
 
             await dbRun(
@@ -1549,11 +1713,26 @@ class PurchaseInvoiceController {
                 db,
                 `UPDATE purchase_invoices
                  SET settlement_status = 'settled', paid_amount = total, remaining_amount = 0, status = 'paid',
+                     transport_cost = ?, transport_cost_bearer = ?, emptying_cost = ?, emptying_cost_bearer = ?,
                      settled_at = ?, consignment_settlement_id = ?, updated_at = datetime('now')
                  WHERE id = ?`,
-                [settlement_date, settlementId, invoiceId]
+                [
+                    normalizedTransportCost,
+                    normalizedTransportBearer,
+                    normalizedEmptyingCost,
+                    normalizedEmptyingBearer,
+                    settlement_date,
+                    settlementId,
+                    invoiceId,
+                ]
             );
-            await logActivity(db, 'purchase_commission_closed', 'purchase_invoices', invoiceId, { settlement_id: settlementId });
+            await logActivity(db, 'purchase_commission_closed', 'purchase_invoices', invoiceId, {
+                settlement_id: settlementId,
+                transport_cost: normalizedTransportCost,
+                transport_cost_bearer: normalizedTransportBearer,
+                emptying_cost: normalizedEmptyingCost,
+                emptying_cost_bearer: normalizedEmptyingBearer,
+            });
             await dbRun(db, 'COMMIT');
 
             return await this.getConsignmentSettlement(invoiceId);
@@ -1566,6 +1745,7 @@ class PurchaseInvoiceController {
     async getConsignmentSettlement(invoiceId) {
         if (!invoiceId) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
         const db = await dbmanager.init();
+        await ensureConsignmentSettlementCostColumns(db);
         const settlement = await dbGet(db, `
             SELECT cs.*, c.name AS cashbox_name
             FROM consignment_settlements cs
@@ -1594,6 +1774,10 @@ class PurchaseInvoiceController {
             commission_amount: normalizeAmount(settlement.commission_amount),
             supplier_share: normalizeAmount(settlement.supplier_share),
             prepaid_amount: normalizeAmount(settlement.prepaid_amount ?? 0),
+            transport_cost: normalizeAmount(settlement.transport_cost ?? 0),
+            transport_cost_bearer: settlement.transport_cost_bearer === 'supplier' ? 'supplier' : 'company',
+            emptying_cost: normalizeAmount(settlement.emptying_cost ?? 0),
+            emptying_cost_bearer: settlement.emptying_cost_bearer === 'supplier' ? 'supplier' : 'company',
             cashbox_id: Number(settlement.cashbox_id),
             returned_quantity: Number(settlement.returned_quantity ?? 0),
             spoilage_quantity: Number(settlement.spoilage_quantity ?? 0),
@@ -1679,13 +1863,24 @@ class PurchaseInvoiceController {
 
             await dbRun(
                 db,
+                `DELETE FROM transactions
+                 WHERE cashbox_id IS NULL
+                   AND reference_number = ?
+                   AND (description LIKE 'تكلفة نقل — فاتورة شراء #%'
+                     OR description LIKE 'تكلفة عتالة — فاتورة شراء #%')`,
+                [invoice.invoice_number]
+            );
+            await dbRun(
+                db,
                 `UPDATE consignment_settlements SET status = 'reversed', reversal_reason = ?, updated_at = datetime('now') WHERE id = ?`,
                 [String(reason).trim(), settlementId]
             );
             await dbRun(
                 db,
                 `UPDATE purchase_invoices
-                 SET settlement_status = 'reversed', paid_amount = ?, remaining_amount = ?, status = ?, settled_at = NULL, updated_at = datetime('now')
+                 SET settlement_status = 'reversed', paid_amount = ?, remaining_amount = ?, status = ?,
+                     transport_cost = 0, transport_cost_bearer = 'company', emptying_cost = 0, emptying_cost_bearer = 'company',
+                     settled_at = NULL, updated_at = datetime('now')
                  WHERE id = ?`,
                 [prepaidAmount, restoredRemaining, restoredStatus, settlement.purchase_invoice_id]
             );

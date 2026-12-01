@@ -86,6 +86,38 @@ export default function CommissionPreviewCard({ preview, loading = false }: Prop
               value={money(preview.supplier_share_base, preview.currency)}
               muted
             />
+            {(preview.transport_cost ?? 0) > 0 && (
+              <SummaryRow
+                icon={<Minus size={16} />}
+                label={`أجور النقل (${preview.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})`}
+                value={
+                  preview.transport_cost_bearer === "supplier"
+                    ? `- ${money(preview.transport_cost!, preview.currency)}`
+                    : money(preview.transport_cost!, preview.currency)
+                }
+                muted
+              />
+            )}
+            {(preview.emptying_cost ?? 0) > 0 && (
+              <SummaryRow
+                icon={<Minus size={16} />}
+                label={`أجور العتالة (${preview.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`}
+                value={
+                  preview.emptying_cost_bearer === "supplier"
+                    ? `- ${money(preview.emptying_cost!, preview.currency)}`
+                    : money(preview.emptying_cost!, preview.currency)
+                }
+                muted
+              />
+            )}
+            {(preview.supplier_costs_deduction ?? 0) > 0 && (
+              <SummaryRow
+                icon={<HandCoins size={16} />}
+                label="صافي حصة المورد بعد التكاليف"
+                value={money(preview.adjusted_supplier_share, preview.currency)}
+                muted
+              />
+            )}
             {preview.prepaid_amount > 0 && (
               <SummaryRow
                 icon={<Minus size={16} />}

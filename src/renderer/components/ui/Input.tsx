@@ -1,8 +1,19 @@
 import {
   forwardRef,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FocusEvent,
   type InputHTMLAttributes,
   type ReactNode,
 } from "react";
+import {
+  createNumericChangeEvent,
+  findCursorPosAfterNonCommaChars,
+  formatNumericInputDisplay,
+  isSameNumericValue,
+  sanitizeNumericInput,
+} from "../../utils/numberFormat";
 
 type InputSize = "sm" | "md" | "lg";
 
@@ -34,10 +45,96 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       readOnly,
       className = "",
       containerClassName = "",
+      type,
+      value,
+      defaultValue,
+      min,
+      max,
+      step,
+      dir,
+      onChange,
+      onFocus,
+      onBlur,
       ...props
     },
     ref,
   ) => {
+    const isNumeric = type === "number";
+    const allowNegative = min === undefined || Number(min) < 0;
+    const innerRef = useRef<HTMLInputElement | null>(null);
+    const [isFocused, setIsFocused] = useState(false);
+    const [editingRaw, setEditingRaw] = useState<string | null>(null);
+
+    const setMergedRef = (el: HTMLInputElement | null) => {
+      innerRef.current = el;
+      if (typeof ref === "function") {
+        ref(el);
+      } else if (ref) {
+        ref.current = el;
+      }
+    };
+
+    const isControlled = value !== undefined;
+    const displayedNumericValue = isNumeric && isControlled
+      ? formatNumericInputDisplay(
+          isFocused && editingRaw !== null && isSameNumericValue(editingRaw, value)
+            ? editingRaw
+            : value,
+        )
+      : undefined;
+
+    const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+      if (!isNumeric) {
+        onChange?.(event);
+        return;
+      }
+
+      const inputEl = event.target;
+      const cursorPos = inputEl.selectionStart ?? inputEl.value.length;
+      const rawBeforeCursor = sanitizeNumericInput(
+        inputEl.value.slice(0, cursorPos),
+        allowNegative,
+      );
+      const raw = sanitizeNumericInput(inputEl.value, allowNegative);
+      const formatted = formatNumericInputDisplay(raw);
+      const nextCursorPos = findCursorPosAfterNonCommaChars(
+        formatted,
+        rawBeforeCursor.length,
+      );
+
+      setEditingRaw(raw);
+
+      if (!isControlled) {
+        inputEl.value = formatted;
+      }
+
+      requestAnimationFrame(() => {
+        const el = innerRef.current;
+        if (el && document.activeElement === el) {
+          el.setSelectionRange(nextCursorPos, nextCursorPos);
+        }
+      });
+
+      onChange?.(createNumericChangeEvent(event, raw));
+    };
+
+    const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
+      if (isNumeric) {
+        setIsFocused(true);
+      }
+      onFocus?.(event);
+    };
+
+    const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+      if (isNumeric) {
+        setIsFocused(false);
+        setEditingRaw(null);
+      }
+      onBlur?.(event);
+    };
+
+    const hasExplicitTextAlign = /\btext-(left|center|right)\b/.test(className);
+
     return (
       <div
         className={[
@@ -90,7 +187,22 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
 
         <input
-          ref={ref}
+          ref={setMergedRef}
+          type={isNumeric ? "text" : type}
+          inputMode={isNumeric ? "decimal" : props.inputMode}
+          dir={dir ?? (isNumeric ? "ltr" : undefined)}
+          value={isNumeric ? displayedNumericValue : value}
+          defaultValue={
+            isNumeric && !isControlled && defaultValue !== undefined
+              ? formatNumericInputDisplay(defaultValue)
+              : defaultValue
+          }
+          min={isNumeric ? undefined : min}
+          max={isNumeric ? undefined : max}
+          step={isNumeric ? undefined : step}
+          onChange={handleChange}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
           disabled={disabled}
           readOnly={readOnly}
           aria-invalid={error || undefined}
@@ -101,6 +213,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             "outline-none",
             "placeholder:text-[var(--text-muted)]",
             "disabled:cursor-not-allowed",
+            isNumeric && !hasExplicitTextAlign ? "text-right tabular-nums" : "",
             startContent ? "pr-1" : "",
             endContent ? "pl-1" : "",
             className,

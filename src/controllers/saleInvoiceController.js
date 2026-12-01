@@ -290,22 +290,27 @@ class SaleInvoiceController {
                     [payBox, invoiceId, cashboxAmount, balBefore, balAfter, payDate, `دفعة أولى فاتورة بيع #${invNumber}`]
                 );
 
+                let customerBalanceBefore = null;
+                let customerBalanceAfter = null;
+                if (customer_id) {
+                    const payBaseAmount = toBaseAmount(payAmount, invoiceRate);
+                    const customerRow = await dbGet(db, 'SELECT balance FROM customers WHERE id = ?', [customer_id]);
+                    customerBalanceBefore = normalizeAmount(customerRow?.balance ?? 0);
+                    customerBalanceAfter = Math.round((customerBalanceBefore - payBaseAmount) * 100) / 100;
+                    await dbRun(db,
+                        `UPDATE customers SET balance = ?, updated_at = datetime('now') WHERE id = ?`,
+                        [customerBalanceAfter, customer_id]
+                    );
+                }
+
                 await dbRun(db,
                     `INSERT INTO payments
                        (party_type, party_id, payment_type, invoice_id, cashbox_id, amount, currency, exchange_rate, amount_base, payment_date,
-                        status, cashbox_transaction_id, notes, created_at, updated_at)
-                     VALUES ('customer', ?, 'sale', ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, datetime('now'), datetime('now'))`,
+                        status, cashbox_transaction_id, balance_before, balance_after, notes, created_at, updated_at)
+                     VALUES ('customer', ?, 'sale', ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, datetime('now'), datetime('now'))`,
                     [customer_id ?? null, invoiceId, payBox, cashboxAmount, cashbox.currency, paymentExchangeRate,
-                     payBaseAmountCashbox, payDate, cbtId, initial_payment.notes ?? null]
+                     payBaseAmountCashbox, payDate, cbtId, customerBalanceBefore, customerBalanceAfter, initial_payment.notes ?? null]
                 );
-
-                if (customer_id) {
-                    const payBaseAmount = toBaseAmount(payAmount, invoiceRate);
-                    await dbRun(db,
-                        `UPDATE customers SET balance = balance - ?, updated_at = datetime('now') WHERE id = ?`,
-                        [payBaseAmount, customer_id]
-                    );
-                }
 
                 finalPaid = payAmount;
             }
@@ -473,6 +478,7 @@ class SaleInvoiceController {
                 remaining_amount: remainingAmount,
                 currency: nextCurrency,
                 exchange_rate: nextRate,
+                notes: notes ?? null,
                 items: normalizedItems.map((x) => ({ product_id: x.product_id, quantity: x.quantity, stock_weight: x.stock_weight, sale_price: x.price, notes: x.notes ?? null })),
             };
             await dbRun(

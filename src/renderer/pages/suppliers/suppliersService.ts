@@ -17,6 +17,7 @@ export type SupplierPayment = {
   id: number;
   invoiceId: number;
   amount: number;
+  balanceAfter: number | null;
   paymentDate: string;
   paymentMethod: string;
   referenceNumber: string;
@@ -172,6 +173,10 @@ export const suppliersService = {
         id: Number(row.id ?? 0),
         invoiceId: Number(row.invoice_id ?? 0),
         amount: Number(row.amount ?? 0),
+        balanceAfter:
+          row.balance_after !== null && row.balance_after !== undefined
+            ? Number(row.balance_after)
+            : null,
         paymentDate: String(row.payment_date ?? ""),
         paymentMethod: String(row.payment_method ?? "cash"),
         referenceNumber: String(row.reference_number ?? ""),

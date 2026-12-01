@@ -8,6 +8,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   FilterX,
+  History,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -16,6 +18,9 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import TableFooter from "../../components/common/TableFooter";
+import PaymentEditDialog from "../../components/payments/PaymentEditDialog";
+import PaymentArchiveDialog from "../../components/payments/PaymentArchiveDialog";
+import { getArabicErrorMessage } from "../../lib/errorNormalizer";
 
 import {
   DataTable,
@@ -119,6 +124,11 @@ export default function PaymentsPage() {
     toDate,
     setToDate,
   ] = useState("");
+
+  const [editingPayment, setEditingPayment] = useState<any | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [archivePayment, setArchivePayment] = useState<{ id: number; currency: string } | null>(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -653,6 +663,10 @@ export default function PaymentsPage() {
                   <DataTableHeaderCell>
                     ملاحظات
                   </DataTableHeaderCell>
+
+                  <DataTableHeaderCell>
+                    الإجراء
+                  </DataTableHeaderCell>
                 </DataTableRow>
               </DataTableHead>
 
@@ -698,14 +712,31 @@ export default function PaymentsPage() {
                         </DataTableCell>
 
                         <DataTableCell>
-                          <span className="text-sm font-medium">
-                            {PAYMENT_TYPE_LABELS[
-                              payment
-                                .payment_type
-                            ] ??
-                              payment.payment_type}
-                            {payment.status === "reversed" ? " — معكوسة" : ""}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-medium">
+                              {PAYMENT_TYPE_LABELS[
+                                payment
+                                  .payment_type
+                              ] ??
+                                payment.payment_type}
+                              {payment.status === "reversed" ? " — معكوسة" : ""}
+                            </span>
+                            {Boolean(payment.is_edited) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setArchivePayment({
+                                    id: payment.id,
+                                    currency: payment.currency || "SYP",
+                                  })
+                                }
+                                title="عرض أرشيف التعديلات"
+                                className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 hover:bg-amber-200"
+                              >
+                                معدلة
+                              </button>
+                            )}
+                          </div>
                         </DataTableCell>
 
                         <DataTableCell>
@@ -761,6 +792,42 @@ export default function PaymentsPage() {
                           {payment.notes ||
                             "—"}
                         </DataTableCell>
+
+                        <DataTableCell>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {payment.status === "active" &&
+                              ["sale", "purchase", "general_receipt", "general_payment"].includes(
+                                payment.payment_type,
+                              ) && (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  startIcon={<Pencil size={14} />}
+                                  onClick={() => {
+                                    setEditError("");
+                                    setEditingPayment(payment);
+                                  }}
+                                >
+                                  تعديل
+                                </Button>
+                              )}
+                            {Boolean(payment.is_edited) && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                startIcon={<History size={14} />}
+                                onClick={() =>
+                                  setArchivePayment({
+                                    id: payment.id,
+                                    currency: payment.currency || "SYP",
+                                  })
+                                }
+                              >
+                                الأرشيف
+                              </Button>
+                            )}
+                          </div>
+                        </DataTableCell>
                       </DataTableRow>
                     );
                   },
@@ -780,6 +847,44 @@ export default function PaymentsPage() {
           </>
         )}
       </Card>
+
+      <PaymentEditDialog
+        open={Boolean(editingPayment)}
+        payment={editingPayment}
+        loading={editLoading}
+        error={editError}
+        onClose={() => {
+          if (!editLoading) {
+            setEditingPayment(null);
+            setEditError("");
+          }
+        }}
+        onConfirm={async ({ amount, notes, password }) => {
+          if (!editingPayment) return;
+          setEditLoading(true);
+          setEditError("");
+          try {
+            await window.stockliteApi.payments.update(
+              editingPayment.id,
+              { amount, notes },
+              password,
+            );
+            setEditingPayment(null);
+            await loadData();
+          } catch (err: unknown) {
+            setEditError(getArabicErrorMessage(err, "تعذر تعديل الدفعة"));
+          } finally {
+            setEditLoading(false);
+          }
+        }}
+      />
+
+      <PaymentArchiveDialog
+        open={Boolean(archivePayment)}
+        paymentId={archivePayment?.id ?? null}
+        currency={archivePayment?.currency ?? "SYP"}
+        onClose={() => setArchivePayment(null)}
+      />
     </>
   );
 }

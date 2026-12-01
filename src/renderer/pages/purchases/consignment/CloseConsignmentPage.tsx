@@ -55,6 +55,10 @@ export default function CloseConsignmentPage() {
   const [commission, setCommission] = useState("10");
   const [cashboxId, setCashboxId] = useState("");
   const [date, setDate] = useState(today);
+  const [transportCost, setTransportCost] = useState("0");
+  const [transportCostBearer, setTransportCostBearer] = useState<"company" | "supplier">("company");
+  const [emptyingCost, setEmptyingCost] = useState("0");
+  const [emptyingCostBearer, setEmptyingCostBearer] = useState<"company" | "supplier">("company");
   const [notes, setNotes] = useState("");
   const [preview, setPreview] =
     useState<ConsignmentClosingPreview | null>(null);
@@ -112,6 +116,14 @@ export default function CloseConsignmentPage() {
 
         setCashboxId(
           matchingCashbox ? String(matchingCashbox.id) : "",
+        );
+        setTransportCost(String(Number(loadedSummary.invoice.transport_cost || 0)));
+        setTransportCostBearer(
+          loadedSummary.invoice.transport_cost_bearer === "supplier" ? "supplier" : "company",
+        );
+        setEmptyingCost(String(Number(loadedSummary.invoice.emptying_cost || 0)));
+        setEmptyingCostBearer(
+          loadedSummary.invoice.emptying_cost_bearer === "supplier" ? "supplier" : "company",
         );
       } catch (loadError) {
         setError(
@@ -171,10 +183,27 @@ export default function CloseConsignmentPage() {
       items: inputMode === "per_item" ? manualItemsPayload : undefined,
       sold_quantity: computedSoldQty,
       total_sales_amount: computedTotalSales,
+      transport_cost: Math.max(0, Number(transportCost) || 0),
+      transport_cost_bearer: transportCostBearer,
+      emptying_cost: Math.max(0, Number(emptyingCost) || 0),
+      emptying_cost_bearer: emptyingCostBearer,
       remaining_stock_policy: "manual",
       notes: notes.trim() || null,
     }),
-    [commission, cashboxId, date, inputMode, manualItemsPayload, computedSoldQty, computedTotalSales, notes],
+    [
+      commission,
+      cashboxId,
+      date,
+      inputMode,
+      manualItemsPayload,
+      computedSoldQty,
+      computedTotalSales,
+      transportCost,
+      transportCostBearer,
+      emptyingCost,
+      emptyingCostBearer,
+      notes,
+    ],
   );
 
   useEffect(() => {
@@ -295,12 +324,6 @@ export default function CloseConsignmentPage() {
                       ? money(summary.invoice.paid_amount, summary.invoice.currency)
                       : "—",
                   ],
-                  ...(summary.invoice.transport_cost > 0
-                    ? [[`تكلفة النقل (${summary.invoice.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})`, `${summary.invoice.transport_cost_bearer === "supplier" ? "− " : "+ "}${money(summary.invoice.transport_cost, summary.invoice.currency)}`]]
-                    : []),
-                  ...(summary.invoice.emptying_cost > 0
-                    ? [[`تكلفة العتالة (${summary.invoice.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`, `${summary.invoice.emptying_cost_bearer === "supplier" ? "− " : "+ "}${money(summary.invoice.emptying_cost, summary.invoice.currency)}`]]
-                    : []),
                 ] as [string, React.ReactNode][]
               ).map(([label, value]) => (
                 <div key={String(label)}>
@@ -439,6 +462,67 @@ export default function CloseConsignmentPage() {
             )}
           </Card>
 
+          <Card
+            header="أجور النقل والعتالة"
+            description="حدد قيمة أجور النقل والعتالة والجهة التي تتحملها؛ على المورد تُخصم من حصته، وعلينا تُسجّل كمصروف دون خصم من حصة المورد."
+          >
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={`أجور النقل (${summary.invoice.currency})`}>
+                  <Input
+                    id="consignmentTransportCost"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={transportCost}
+                    placeholder="0"
+                    onChange={(event) => setTransportCost(event.target.value)}
+                  />
+                </FormField>
+                <FormField label="حساب النقل على">
+                  <Select
+                    id="consignmentTransportCostBearer"
+                    value={transportCostBearer}
+                    options={[
+                      { value: "company", label: "علينا — مصروف علينا" },
+                      { value: "supplier", label: "على المورد — تُخصم من حصة المورد" },
+                    ]}
+                    onChange={(event) =>
+                      setTransportCostBearer(event.target.value as "company" | "supplier")
+                    }
+                  />
+                </FormField>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <FormField label={`أجور العتالة (${summary.invoice.currency})`}>
+                  <Input
+                    id="consignmentEmptyingCost"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={emptyingCost}
+                    placeholder="0"
+                    onChange={(event) => setEmptyingCost(event.target.value)}
+                  />
+                </FormField>
+                <FormField label="حساب العتالة على">
+                  <Select
+                    id="consignmentEmptyingCostBearer"
+                    value={emptyingCostBearer}
+                    options={[
+                      { value: "company", label: "علينا — مصروف علينا" },
+                      { value: "supplier", label: "على المورد — تُخصم من حصة المورد" },
+                    ]}
+                    onChange={(event) =>
+                      setEmptyingCostBearer(event.target.value as "company" | "supplier")
+                    }
+                  />
+                </FormField>
+              </div>
+            </div>
+          </Card>
+
           <Card header="بيانات العمولة والصندوق">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="نسبة العمولة (لنا)" required>
@@ -534,8 +618,15 @@ export default function CloseConsignmentPage() {
         )}، وعمولة ${commission}% (${money(
           preview?.commission_amount ?? 0,
           summary.invoice.currency,
-        )})، وحصة مورد ${money(
-          preview?.supplier_share_base ?? 0,
+        )})${
+          (preview?.supplier_costs_deduction ?? 0) > 0
+            ? `، وخصم تكاليف على المورد ${money(
+                preview!.supplier_costs_deduction!,
+                summary.invoice.currency,
+              )}`
+            : ""
+        }، وحصة مورد ${money(
+          preview?.adjusted_supplier_share ?? preview?.supplier_share_base ?? 0,
           summary.invoice.currency,
         )}${
           (preview?.prepaid_amount ?? 0) > 0

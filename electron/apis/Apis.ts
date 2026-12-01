@@ -1285,7 +1285,7 @@ ipcMain.handle('api:auth:changePassword', async (_event, input) => {
 
 
 const internallyAuditedChannels = new Set([
-  'api:saleInvoice:createSaleProcess','api:saleInvoice:updateSaleInvoice','api:saleInvoice:cancelSaleInvoice','api:payment:recordSalePayment','api:payment:reverseSalePayment',
+  'api:saleInvoice:createSaleProcess','api:saleInvoice:updateSaleInvoice','api:saleInvoice:cancelSaleInvoice','api:payment:recordSalePayment','api:payment:reverseSalePayment','api:payment:updatePayment',
   'api:purchase:createFull','api:purchase:update','api:purchase:addItems','api:purchase:cancel','api:payment:recordPurchasePayment','api:payment:reversePurchasePayment',
   'api:purchase:closeCommission','api:purchase:reverseCommissionSettlement',
 ]);
@@ -2189,6 +2189,35 @@ ipcMain.handle('api:payment:recordGeneralReceipt', async (_event, input) => {
 ipcMain.handle('api:payment:recordGeneralPayment', async (_event, input) => {
   try {
     const result = await paymentController.recordGeneralPayment(input);
+    return success(result);
+  } catch (e) {
+    return failure(e.code || 'UNKNOWN_ERROR', e.message || 'Unknown error', e.details);
+  }
+});
+
+/**
+ * Endpoint: api:payment:updatePayment
+ * Description: Modifies a payment's amount and/or notes, marks it as "معدلة", and saves the update archive.
+ */
+ipcMain.handle('api:payment:updatePayment', async (_event, paymentId, input, password) => {
+  try {
+    const user = getCurrentUser();
+    if (!user) return failure('UNAUTHENTICATED', 'Authentication is required');
+    await authController.verifyPassword(user.id, password);
+    const result = await paymentController.updatePayment(paymentId, input, user.id);
+    return success(result);
+  } catch (e) {
+    return failure(e.code || 'PAYMENT_EDIT_FAILED', e.message || 'Payment update failed', e.details);
+  }
+});
+
+/**
+ * Endpoint: api:payment:getEditHistory
+ * Description: Returns the archived update history for a payment.
+ */
+ipcMain.handle('api:payment:getEditHistory', async (_event, paymentId) => {
+  try {
+    const result = await paymentController.getPaymentEditHistory(paymentId);
     return success(result);
   } catch (e) {
     return failure(e.code || 'UNKNOWN_ERROR', e.message || 'Unknown error', e.details);

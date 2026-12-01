@@ -16,7 +16,7 @@ function parseJson(value) {
 function severityFor(action) {
   const value = String(action || '').toLowerCase();
   if (value.includes('delete') || value.includes('cancel') || value.includes('reverse') || value.includes('restore')) return 'critical';
-  if (value.includes('update') || value.includes('password') || value.includes('backup') || value.includes('transfer')) return 'warning';
+  if (value.includes('update') || value.includes('edited') || value.includes('password') || value.includes('backup') || value.includes('transfer')) return 'warning';
   return 'info';
 }
 
@@ -38,6 +38,7 @@ function descriptionFor(action, tableName, recordId) {
     auth_login: 'تسجيل الدخول إلى النظام', auth_logout: 'تسجيل الخروج من النظام', password_changed: 'تغيير كلمة المرور',
     sale_created: 'إنشاء فاتورة بيع', sale_edited: 'تعديل فاتورة بيع', sale_cancelled: 'إلغاء فاتورة بيع', sale_payment_recorded: 'تسجيل دفعة بيع', sale_payment_reversed: 'عكس دفعة بيع',
     purchase_created: 'إنشاء فاتورة شراء', purchase_edited: 'تعديل فاتورة شراء', purchase_cancelled: 'إلغاء فاتورة شراء', purchase_payment_recorded: 'تسجيل دفعة شراء', purchase_payment_reversed: 'عكس دفعة شراء',
+    payment_edited: 'تعديل دفعة',
     purchase_commission_closed: 'إغلاق تسوية أمانة', purchase_commission_reversed: 'عكس تسوية أمانة',
     backup_created: 'إنشاء نسخة احتياطية', backup_restored: 'استعادة نسخة احتياطية',
   };

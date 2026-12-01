@@ -29,6 +29,10 @@ export type ConsignmentSettlement = {
   supplier_share: number;
   /** Amount already paid to the supplier before the settlement closing. */
   prepaid_amount: number;
+  transport_cost?: number;
+  transport_cost_bearer?: "company" | "supplier";
+  emptying_cost?: number;
+  emptying_cost_bearer?: "company" | "supplier";
   cashbox_id: number;
   cashbox_name: string;
   currency: string;
@@ -87,6 +91,10 @@ export type CloseConsignmentInput = {
   items?: ManualConsignmentItemInput[];
   sold_quantity?: number;
   total_sales_amount?: number;
+  transport_cost?: number;
+  transport_cost_bearer?: "company" | "supplier";
+  emptying_cost?: number;
+  emptying_cost_bearer?: "company" | "supplier";
   remaining_stock_policy?: RemainingStockPolicy;
   exchange_rate?: number;
   notes?: string | null;
@@ -100,11 +108,19 @@ export type ConsignmentClosingPreview = {
   commission_amount: number;
   /** Supplier share from sales */
   supplier_share_base: number;
+  /** Transport cost entered at consignment closing */
+  transport_cost?: number;
+  transport_cost_bearer?: "company" | "supplier";
+  /** Emptying / porterage cost entered at consignment closing */
+  emptying_cost?: number;
+  emptying_cost_bearer?: "company" | "supplier";
+  /** Total extra costs borne by supplier and deducted from supplier share */
+  supplier_costs_deduction?: number;
   /** Value of leftover stock marked as spoilage (legacy) */
   spoilage_value: number;
   /** Value of leftover stock returned to supplier (legacy) */
   return_value: number;
-  /** Gross supplier share */
+  /** Supplier share after deducting supplier-borne costs */
   adjusted_supplier_share: number;
   /** Amount already paid to the supplier before closing */
   prepaid_amount: number;

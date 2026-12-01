@@ -1,6 +1,19 @@
-import { forwardRef } from "react";
-import type { InputHTMLAttributes } from "react";
+import {
+  forwardRef,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FocusEvent,
+  type InputHTMLAttributes,
+} from "react";
 import { Minus, Plus } from "lucide-react";
+import {
+  createNumericChangeEvent,
+  findCursorPosAfterNonCommaChars,
+  formatNumericInputDisplay,
+  isSameNumericValue,
+  sanitizeNumericInput,
+} from "../../utils/numberFormat";
 
 export type NumberInputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -22,32 +35,91 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
       showControls = true,
       value,
       onChange,
+      onFocus,
+      onBlur,
       min,
       max,
       disabled,
       className = "",
+      dir,
       ...props
     },
     ref,
   ) => {
+    const allowNegative = min === undefined || Number(min) < 0;
+    const innerRef = useRef<HTMLInputElement | null>(null);
+    const [isFocused, setIsFocused] = useState(false);
+    const [editingRaw, setEditingRaw] = useState<string | null>(null);
+
+    const setMergedRef = (el: HTMLInputElement | null) => {
+      innerRef.current = el;
+      if (typeof ref === "function") {
+        ref(el);
+      } else if (ref) {
+        ref.current = el;
+      }
+    };
+
+    const displayedValue = formatNumericInputDisplay(
+      isFocused && editingRaw !== null && isSameNumericValue(editingRaw, value)
+        ? editingRaw
+        : value,
+    );
+
     const update = (delta: number) => {
       if (disabled) return;
 
-      const current = Number(value || 0);
+      const current = Number(String(value ?? 0).replace(/,/g, "") || 0);
 
-      let next = current + delta;
+      let next = Math.round((current + delta) * 1e6) / 1e6;
 
-      if (min !== undefined)
-        next = Math.max(Number(min), next);
+      if (min !== undefined) next = Math.max(Number(min), next);
 
-      if (max !== undefined)
-        next = Math.min(Number(max), next);
+      if (max !== undefined) next = Math.min(Number(max), next);
 
+      setEditingRaw(null);
       onChange?.({
         target: {
           value: String(next),
         },
-      } as React.ChangeEvent<HTMLInputElement>);
+      } as ChangeEvent<HTMLInputElement>);
+    };
+
+    const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+      const inputEl = event.target;
+      const cursorPos = inputEl.selectionStart ?? inputEl.value.length;
+      const rawBeforeCursor = sanitizeNumericInput(
+        inputEl.value.slice(0, cursorPos),
+        allowNegative,
+      );
+      const raw = sanitizeNumericInput(inputEl.value, allowNegative);
+      const formatted = formatNumericInputDisplay(raw);
+      const nextCursorPos = findCursorPosAfterNonCommaChars(
+        formatted,
+        rawBeforeCursor.length,
+      );
+
+      setEditingRaw(raw);
+
+      requestAnimationFrame(() => {
+        const el = innerRef.current;
+        if (el && document.activeElement === el) {
+          el.setSelectionRange(nextCursorPos, nextCursorPos);
+        }
+      });
+
+      onChange?.(createNumericChangeEvent(event, raw));
+    };
+
+    const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
+      setIsFocused(true);
+      onFocus?.(event);
+    };
+
+    const handleBlur = (event: FocusEvent<HTMLInputElement>) => {
+      setIsFocused(false);
+      setEditingRaw(null);
+      onBlur?.(event);
     };
 
     return (
@@ -70,17 +142,18 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(
         )}
 
         <input
-          ref={ref}
-          type="number"
-          value={value}
-          onChange={onChange}
+          ref={setMergedRef}
+          type="text"
+          inputMode="decimal"
+          dir={dir ?? "ltr"}
+          value={displayedValue}
+          onChange={handleChange}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
           onWheel={(e) => e.currentTarget.blur()}
           disabled={disabled}
           className={[
-            "h-full flex-1 bg-transparent px-2 text-center outline-none",
-            "[appearance:textfield]",
-            "[&::-webkit-inner-spin-button]:appearance-none",
-            "[&::-webkit-outer-spin-button]:appearance-none",
+            "h-full flex-1 bg-transparent px-2 text-center tabular-nums outline-none",
             className,
           ].join(" ")}
           {...props}

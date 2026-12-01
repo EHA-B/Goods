@@ -388,9 +388,12 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
    */
   const total = Math.max(
     0,
-    (isConsignment ? estimatedSubtotal : standardSubtotal - discount) +
-      transportCost * (transportCostBearer === "company" ? 1 : -1) +
-      emptyingCost * (emptyingCostBearer === "company" ? 1 : -1),
+    isConsignment
+      ? estimatedSubtotal
+      : standardSubtotal -
+        discount +
+        transportCost * (transportCostBearer === "company" ? 1 : -1) +
+        emptyingCost * (emptyingCostBearer === "company" ? 1 : -1),
   );
 
   /**
@@ -609,10 +612,14 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
       setPaymentCashboxId(0);
 
       /**
-       * الخصم المالي غير مستخدم في الأمانة،
-       * لأن القيمة الموجودة تقديرية فقط.
+       * الخصم المالي وتكاليف النقل والعتالة لا تُحدَّد عند إنشاء فاتورة الأمانة؛
+       * تكاليف النقل والعتالة للأمانة تُدخَل عند إغلاق وتسوية الأمانة.
        */
       setDiscount(0);
+      setTransportCost(0);
+      setTransportCostBearer("company");
+      setEmptyingCost(0);
+      setEmptyingCostBearer("company");
     }
   };
 
@@ -772,13 +779,13 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
           ? 0
           : discount,
 
-        /** تكلفة النقل — مصروف يُضاف للإجمالي */
-        transport_cost: transportCost > 0 ? transportCost : undefined,
-        transport_cost_bearer: transportCostBearer,
+        /** تكلفة النقل — للشراء العادي فقط (للأمانة تُحدَّد عند إغلاق الأمانة) */
+        transport_cost: !isConsignment && transportCost > 0 ? transportCost : undefined,
+        transport_cost_bearer: !isConsignment ? transportCostBearer : undefined,
 
-        /** تكلفة العتالة */
-        emptying_cost: emptyingCost > 0 ? emptyingCost : undefined,
-        emptying_cost_bearer: emptyingCostBearer,
+        /** تكلفة العتالة — للشراء العادي فقط (للأمانة تُحدَّد عند إغلاق الأمانة) */
+        emptying_cost: !isConsignment && emptyingCost > 0 ? emptyingCost : undefined,
+        emptying_cost_bearer: !isConsignment ? emptyingCostBearer : undefined,
 
         notes: notes || undefined,
 
@@ -1387,23 +1394,23 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                 />
               </FormField>
             </div>
-            <FormField
-              label="ملاحظات"
-              htmlFor="notes"
-              className="md:col-span-2 xl:col-span-4"
-            >
-              <Textarea
-                id="notes"
-                value={notes}
-                placeholder="ملاحظات عامة..."
-                onChange={(e) =>
-                  setNotes(e.target.value)
-                }
-              />
-            </FormField>
           </FormSection> : <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm text-[var(--text-secondary)]">الدفعات السابقة تبقى كما هي ولا يتم تعديلها من نموذج الفاتورة.</div>}
           </>
         )}
+
+        <FormSection
+          title="ملاحظات الفاتورة"
+          description="ملاحظات عامة تظهر في تفاصيل الفاتورة."
+        >
+          <FormField label="ملاحظات" htmlFor="notes">
+            <Textarea
+              id="notes"
+              value={notes}
+              placeholder="ملاحظات عامة..."
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </FormField>
+        </FormSection>
 
         <Card
           padding={false}
@@ -1448,25 +1455,25 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                   <td className="px-4 py-3 text-center align-middle font-bold text-[var(--primary)]" dir="ltr">{money(isConsignment ? estimatedSubtotal : standardSubtotal)} {currency}</td>
                   <td className="px-4 py-3 text-center align-middle">—</td>
                 </tr>
-                {transportCost > 0 && (
+                {!isConsignment && transportCost > 0 && (
                   <tr className="border-t border-[var(--border)]">
                     <td colSpan={5} className="px-4 py-3 text-center align-middle font-medium">تكلفة النقل — {transportCostBearer === "company" ? "علينا" : "على المورد"}</td>
                     <td className="px-4 py-3 text-center align-middle font-bold" dir="ltr">{transportCostBearer === "supplier" ? "− " : "+ "}{money(transportCost)} {currency}</td>
                     <td />
                   </tr>
                 )}
-                {emptyingCost > 0 && (
+                {!isConsignment && emptyingCost > 0 && (
                   <tr className="border-t border-[var(--border)]">
                     <td colSpan={5} className="px-4 py-3 text-center align-middle font-medium">تكلفة العتالة — {emptyingCostBearer === "company" ? "علينا" : "على المورد"}</td>
                     <td className="px-4 py-3 text-center align-middle font-bold" dir="ltr">{emptyingCostBearer === "supplier" ? "− " : "+ "}{money(emptyingCost)} {currency}</td>
                     <td />
                   </tr>
                 )}
-                {(transportCost > 0 || emptyingCost > 0) && (
+                {!isConsignment && (transportCost > 0 || emptyingCost > 0) && (
                   <tr className="border-t-2 border-[var(--border-strong)]">
                     <td colSpan={5} className="px-4 py-3 text-center align-middle text-base font-bold">الإجمالي مع النقل والعتالة</td>
                     <td className="px-4 py-3 text-center align-middle text-base font-bold text-[var(--primary)]" dir="ltr">
-                      {money((isConsignment ? estimatedSubtotal : standardSubtotal) + transportCost * (transportCostBearer === "company" ? 1 : -1) + emptyingCost * (emptyingCostBearer === "company" ? 1 : -1))} {currency}
+                      {money(standardSubtotal + transportCost * (transportCostBearer === "company" ? 1 : -1) + emptyingCost * (emptyingCostBearer === "company" ? 1 : -1))} {currency}
                     </td>
                     <td />
                   </tr>
@@ -1476,8 +1483,8 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
           </div>
         </Card>
 
-        {/* ── Extra Costs (shown for ALL invoice types) ─────────────────── */}
-        {(transportCost > 0 || emptyingCost > 0 || true) && (
+        {/* ── Extra Costs (standard purchase invoices only; consignment sets these on Close Consignment) ── */}
+        {!isConsignment && (
           <FormSection
             title="تكاليف إضافية"
             description="حدد قيمة كل تكلفة والجهة التي تتحملها؛ علينا تُضاف، وعلى المورد تُخصم."

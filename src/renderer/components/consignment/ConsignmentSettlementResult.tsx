@@ -13,7 +13,19 @@ export default function ConsignmentSettlementResult({ settlement }: { settlement
     ["إجمالي المبيعات", money(settlement.total_sales_amount, settlement.currency)],
     ["نسبة العمولة", `${Number(settlement.commission_percentage || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`],
     ["قيمة العمولة المحتفظ بها", money(settlement.commission_amount, settlement.currency)],
-    ["حصة المورد من المبيعات", money(settlement.supplier_share, settlement.currency)],
+    ...((settlement.transport_cost ?? 0) > 0
+      ? [[
+          `أجور النقل (${settlement.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
+          `${settlement.transport_cost_bearer === "supplier" ? "− " : ""}${money(settlement.transport_cost!, settlement.currency)}`,
+        ] as [string, string]]
+      : []),
+    ...((settlement.emptying_cost ?? 0) > 0
+      ? [[
+          `أجور العتالة (${settlement.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
+          `${settlement.emptying_cost_bearer === "supplier" ? "− " : ""}${money(settlement.emptying_cost!, settlement.currency)}`,
+        ] as [string, string]]
+      : []),
+    ["حصة المورد", money(settlement.supplier_share, settlement.currency)],
   ];
 
   if ((settlement.prepaid_amount ?? 0) > 0) {

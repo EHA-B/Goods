@@ -312,6 +312,10 @@ const stockliteApi = {
       invokeApi("api:payment:reverseSalePayment", paymentId, reason, password),
     reversePurchase: (paymentId: number, reason: string, password: string) =>
       invokeApi("api:payment:reversePurchasePayment", paymentId, reason, password),
+    update: (paymentId: number, input: unknown, password: string) =>
+      invokeApi("api:payment:updatePayment", paymentId, input, password),
+    getEditHistory: (paymentId: number) =>
+      invokeApi("api:payment:getEditHistory", paymentId),
   },
 
   purchases: {

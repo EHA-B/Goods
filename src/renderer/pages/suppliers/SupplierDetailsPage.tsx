@@ -776,6 +776,10 @@ export default function SupplierDetailsPage() {
                     </th>
 
                     <th className="px-4 py-3 text-right">
+                      الرصيد بعد التسديد
+                    </th>
+
+                    <th className="px-4 py-3 text-right">
                       الصندوق
                     </th>
 
@@ -819,6 +823,30 @@ export default function SupplierDetailsPage() {
                               "SYP",
                             )}
                           </span>
+                        </td>
+
+                        <td className="px-4 py-3 font-semibold">
+                          {payment.balanceAfter !==
+                          null ? (
+                            <span dir="ltr">
+                              {money(
+                                payment.balanceAfter,
+                                "SYP",
+                              )}{" "}
+                              (
+                              {Math.abs(
+                                payment.balanceAfter,
+                              ) < 0.005
+                                ? "متوازن"
+                                : payment.balanceAfter >
+                                    0
+                                  ? "له"
+                                  : "عليه"}
+                              )
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
 
                         <td className="px-4 py-3">

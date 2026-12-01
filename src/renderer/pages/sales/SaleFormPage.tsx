@@ -837,50 +837,55 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
         </Card>
 
         <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
-          {!isEdit ? (
-            <FormSection title="الدفع الأولي" description="يمكن تسجيل دفعة مع إنشاء الفاتورة." icon={<Calculator size={18} />}>
-              <div className="grid gap-4 md:grid-cols-2">
-                <FormField label="المبلغ المدفوع">
-                  <Input type="number" min="0" max={total} value={paymentAmount} onChange={(e) => setPaymentAmount(Number(e.target.value))} />
-                </FormField>
-                <FormField label="الصندوق">
-                  <Select
-                    value={String(paymentCashboxId)}
-                    options={[
-                      { value: "0", label: "اختر الصندوق" },
-                      ...activeCashboxes.map((c) => ({
-                        value: String(c.id),
-                        label: `${c.name} — ${Number(c.balance ?? 0).toLocaleString("en-US")} ${c.currency}`,
-                      })),
-                    ]}
-                    onChange={(e) => setPaymentCashboxId(Number(e.target.value))}
-                  />
-                </FormField>
-                {paymentCashboxId > 0 && activeCashboxes.find((c) => c.id === paymentCashboxId)?.currency !== currency && (
-                  <FormField label="سعر صرف الدفعة" required>
-                    <Input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={paymentExchangeRate}
-                      onChange={(e) => setPaymentExchangeRate(e.target.value)}
-                      placeholder={`سعر صرف ${activeCashboxes.find((c) => c.id === paymentCashboxId)?.currency} مقابل ${currency}`}
+          <div className="space-y-5">
+            {!isEdit ? (
+              <FormSection title="الدفع الأولي" description="يمكن تسجيل دفعة مع إنشاء الفاتورة." icon={<Calculator size={18} />}>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <FormField label="المبلغ المدفوع">
+                    <Input type="number" min="0" max={total} value={paymentAmount} onChange={(e) => setPaymentAmount(Number(e.target.value))} />
+                  </FormField>
+                  <FormField label="الصندوق">
+                    <Select
+                      value={String(paymentCashboxId)}
+                      options={[
+                        { value: "0", label: "اختر الصندوق" },
+                        ...activeCashboxes.map((c) => ({
+                          value: String(c.id),
+                          label: `${c.name} — ${Number(c.balance ?? 0).toLocaleString("en-US")} ${c.currency}`,
+                        })),
+                      ]}
+                      onChange={(e) => setPaymentCashboxId(Number(e.target.value))}
                     />
                   </FormField>
-                )}
-                <FormField label="تاريخ الدفع">
-                  <Input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} />
-                </FormField>
-                 <FormField label="ملاحظات" htmlFor="notes" className="md:col-span-2 xl:col-span-4">
-              <Textarea id="notes" value={notes} placeholder="ملاحظات عامة..." onChange={(e) => setNotes(e.target.value)} />
-            </FormField>
+                  {paymentCashboxId > 0 && activeCashboxes.find((c) => c.id === paymentCashboxId)?.currency !== currency && (
+                    <FormField label="سعر صرف الدفعة" required>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={paymentExchangeRate}
+                        onChange={(e) => setPaymentExchangeRate(e.target.value)}
+                        placeholder={`سعر صرف ${activeCashboxes.find((c) => c.id === paymentCashboxId)?.currency} مقابل ${currency}`}
+                      />
+                    </FormField>
+                  )}
+                  <FormField label="تاريخ الدفع">
+                    <Input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} />
+                  </FormField>
+                </div>
+              </FormSection>
+            ) : (
+              <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm text-[var(--text-secondary)]">
+                الدفعات السابقة تبقى كما هي ولا يتم تعديلها من نموذج الفاتورة.
               </div>
+            )}
+
+            <FormSection title="ملاحظات الفاتورة" description="ملاحظات عامة تظهر في تفاصيل الفاتورة.">
+              <FormField label="ملاحظات" htmlFor="notes">
+                <Textarea id="notes" value={notes} placeholder="ملاحظات عامة..." onChange={(e) => setNotes(e.target.value)} />
+              </FormField>
             </FormSection>
-          ) : (
-            <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4 text-sm text-[var(--text-secondary)]">
-              الدفعات السابقة تبقى كما هي ولا يتم تعديلها من نموذج الفاتورة.
-            </div>
-          )}
+          </div>
 
           <Card header="ملخص الفاتورة" className="h-fit">
             <div className="space-y-3 text-sm">

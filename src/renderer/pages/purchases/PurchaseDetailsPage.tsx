@@ -1,5 +1,5 @@
 import { getArabicErrorMessage } from "../../lib/errorNormalizer";
-import { Banknote, HandCoins, Plus, Pencil, Printer, ReceiptText, RotateCcw, Trash2, XCircle } from "lucide-react";
+import { Banknote, HandCoins, History, Plus, Pencil, Printer, ReceiptText, RotateCcw, Trash2, XCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import DataTable from "../../components/common/DataTable";
@@ -8,6 +8,8 @@ import DataTableCell from "../../components/common/DataTableCell";
 import DataTableHead from "../../components/common/DataTableHead";
 import DataTableHeaderCell from "../../components/common/DataTableHeaderCell";
 import DataTableRow from "../../components/common/DataTableRow";
+import PaymentArchiveDialog from "../../components/payments/PaymentArchiveDialog";
+import PaymentEditDialog from "../../components/payments/PaymentEditDialog";
 import PaymentReversalDialog from "../../components/payments/PaymentReversalDialog";
 import PurchaseStatusBadge from "../../components/purchases/PurchaseStatusBadge";
 import { BackButton, Button, Card, ConfirmDialog, EmptyState, PageHeader } from "../../components/ui";
@@ -31,6 +33,10 @@ export default function PurchaseDetailsPage() {
   const [reversalPayment, setReversalPayment] = useState<PaymentRecord | null>(null);
   const [reversalLoading, setReversalLoading] = useState(false);
   const [reversalError, setReversalError] = useState("");
+  const [editingPayment, setEditingPayment] = useState<PaymentRecord | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState("");
+  const [archivePayment, setArchivePayment] = useState<{ id: number; currency: string } | null>(null);
 
   useEffect(() => {
     const id = Number(purchaseId);
@@ -101,7 +107,12 @@ export default function PurchaseDetailsPage() {
               </div>
             ))}
           </div>
-         
+          {invoice.notes && (
+            <div className="mt-5 border-t border-[var(--border)] pt-4">
+              <p className="text-xs font-bold text-[var(--text-muted)]">الملاحظات</p>
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">{invoice.notes}</p>
+            </div>
+          )}
         </Card>
 
         {editHistory.length > 0 && <Card header="سجل تعديلات الفاتورة" description="كل حفظ تعديل موثق في سجل النشاط مع النسخة السابقة والجديدة.">
@@ -119,7 +130,7 @@ export default function PurchaseDetailsPage() {
               {items.map((item: Record<string, unknown>, idx) => (
                 <DataTableRow key={idx}>
                   <DataTableCell className="font-bold text-[var(--text-primary)]">{String(item.product_name ?? "-")}</DataTableCell>
-                  <DataTableCell>{String(item.quantity ?? "-")}</DataTableCell>
+                  <DataTableCell>{item.quantity != null ? Number(item.quantity).toLocaleString("en-US") : "-"}</DataTableCell>
                   <DataTableCell>{Number(item.stock_weight) > 0 ? Number(item.stock_weight).toLocaleString("en-US") : "—"}</DataTableCell>
                   <DataTableCell>{money(Number(item.unit_price ?? 0), invoice.currency)}</DataTableCell>
                   <DataTableCell>{money(Number(item.line_total ?? 0), invoice.currency)}</DataTableCell>
@@ -171,9 +182,36 @@ export default function PurchaseDetailsPage() {
                     <DataTableCell>{payment.payment_date}</DataTableCell>
                     <DataTableCell>{payment.cashbox_name ?? "-"}</DataTableCell>
                     <DataTableCell className="font-bold">{money(payment.amount, payment.currency || invoice.currency)}</DataTableCell>
-                    <DataTableCell>{payment.status === "reversed" ? "معكوس" : "نشط"}</DataTableCell>
+                    <DataTableCell>
+                      <span className="inline-flex items-center gap-1.5">
+                        {payment.status === "reversed" ? "معكوس" : "نشط"}
+                        {Boolean(payment.is_edited) && (
+                          <button
+                            type="button"
+                            onClick={() => setArchivePayment({ id: payment.id, currency: payment.currency || invoice.currency || "SYP" })}
+                            title="عرض أرشيف التعديلات"
+                            className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 hover:bg-amber-200"
+                          >
+                            معدلة
+                          </button>
+                        )}
+                      </span>
+                    </DataTableCell>
                     <DataTableCell>{payment.status === "reversed" ? (payment.reversal_reason ?? payment.notes ?? "-") : (payment.notes ?? "-")}</DataTableCell>
-                    <DataTableCell><div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" startIcon={<Printer size={15} />} onClick={() => navigate(`/print/payments/${payment.id}`)}>طباعة</Button>{payment.status === "active" ? <Button size="sm" variant="secondary" startIcon={<RotateCcw size={15} />} onClick={() => { setReversalError(""); setReversalPayment(payment); }}>عكس الدفعة</Button> : null}</div></DataTableCell>
+                    <DataTableCell>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="secondary" startIcon={<Printer size={15} />} onClick={() => navigate(`/print/payments/${payment.id}`)}>طباعة</Button>
+                        {payment.status === "active" && (
+                          <>
+                            <Button size="sm" variant="secondary" startIcon={<Pencil size={15} />} onClick={() => { setEditError(""); setEditingPayment(payment); }}>تعديل</Button>
+                            <Button size="sm" variant="secondary" startIcon={<RotateCcw size={15} />} onClick={() => { setReversalError(""); setReversalPayment(payment); }}>عكس الدفعة</Button>
+                          </>
+                        )}
+                        {Boolean(payment.is_edited) && (
+                          <Button size="sm" variant="ghost" startIcon={<History size={15} />} onClick={() => setArchivePayment({ id: payment.id, currency: payment.currency || invoice.currency || "SYP" })}>الأرشيف</Button>
+                        )}
+                      </div>
+                    </DataTableCell>
                   </DataTableRow>
                 ))}
               </DataTableBody>
@@ -220,6 +258,36 @@ export default function PurchaseDetailsPage() {
       </Card>
 
     </div>
+
+    <PaymentEditDialog
+      open={Boolean(editingPayment)}
+      payment={editingPayment}
+      invoiceLabel={invoice.invoice_number}
+      loading={editLoading}
+      error={editError}
+      onClose={() => { if (!editLoading) { setEditingPayment(null); setEditError(""); } }}
+      onConfirm={async ({ amount, notes, password }) => {
+        if (!editingPayment) return;
+        setEditLoading(true);
+        setEditError("");
+        try {
+          await window.stockliteApi.payments.update(editingPayment.id, { amount, notes }, password);
+          setDetails(await purchasesService.getDetails(invoice.id));
+          setEditingPayment(null);
+        } catch (err: unknown) {
+          setEditError(getArabicErrorMessage(err, "تعذر تعديل الدفعة"));
+        } finally {
+          setEditLoading(false);
+        }
+      }}
+    />
+
+    <PaymentArchiveDialog
+      open={Boolean(archivePayment)}
+      paymentId={archivePayment?.id ?? null}
+      currency={archivePayment?.currency ?? invoice.currency ?? "SYP"}
+      onClose={() => setArchivePayment(null)}
+    />
 
     <PaymentReversalDialog
       open={Boolean(reversalPayment)}

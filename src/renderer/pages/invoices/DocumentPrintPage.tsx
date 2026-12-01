@@ -107,6 +107,8 @@ type StatementPayment = {
   cashbox_name?: string | null;
   amount?: number | string | null;
   currency?: string | null;
+  balance_before?: number | string | null;
+  balance_after?: number | string | null;
   status?: string | null;
   notes?: string | null;
 };
@@ -151,6 +153,10 @@ type ConsignmentSettlement = {
   currency?: string | null;
   total_sales_amount?: number | string | null;
   commission_amount?: number | string | null;
+  transport_cost?: number | string | null;
+  transport_cost_bearer?: "company" | "supplier" | null;
+  emptying_cost?: number | string | null;
+  emptying_cost_bearer?: "company" | "supplier" | null;
   supplier_share?: number | string | null;
   exchange_rate?: number | string | null;
   remaining_stock_policy?: string | null;
@@ -1477,6 +1483,7 @@ function Statement({
             <th>الصندوق</th>
             <th>مبلغ مدفوع</th>
             <th>مبلغ مقبوض</th>
+            <th>الرصيد بعد التسديد</th>
             <th>البيان / ملاحظات</th>
           </tr>
         </thead>
@@ -1492,6 +1499,16 @@ function Statement({
                 payment.amount,
                 payment.currency || "SYP",
               );
+              const hasBalanceAfter =
+                payment.balance_after !== null &&
+                payment.balance_after !== undefined;
+              const balanceAfter = hasBalanceAfter
+                ? n(payment.balance_after)
+                : null;
+              const balanceAfterState =
+                balanceAfter !== null
+                  ? getPartyBalanceState(balanceAfter, kind)
+                  : null;
 
               return (
                 <tr key={payment.id}>
@@ -1532,6 +1549,12 @@ function Statement({
 
                   <td>
                     {isReceived ? formattedAmount : "—"}
+                  </td>
+
+                  <td>
+                    {balanceAfter !== null && balanceAfterState
+                      ? `${money(Math.abs(balanceAfter), "SYP")} (${balanceAfterState.label})`
+                      : "—"}
                   </td>
 
                   <td>
@@ -1796,6 +1819,38 @@ function Consignment({
             )}
           </strong>
         </div>
+
+        {n(settlement.transport_cost) > 0 && (
+          <div>
+            <span>
+              أجور النقل ({settlement.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})
+            </span>
+
+            <strong>
+              {settlement.transport_cost_bearer === "supplier" ? "− " : ""}
+              {money(
+                settlement.transport_cost,
+                currency,
+              )}
+            </strong>
+          </div>
+        )}
+
+        {n(settlement.emptying_cost) > 0 && (
+          <div>
+            <span>
+              أجور العتالة ({settlement.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})
+            </span>
+
+            <strong>
+              {settlement.emptying_cost_bearer === "supplier" ? "− " : ""}
+              {money(
+                settlement.emptying_cost,
+                currency,
+              )}
+            </strong>
+          </div>
+        )}
 
         <div className="invoice-total">
           <span>

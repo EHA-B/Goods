@@ -148,18 +148,20 @@ async function reversePaymentInTransaction(db, options) {
   const cashbox = await dbGet(db, 'SELECT * FROM cashboxes WHERE id = ?', [payment.cashbox_id]);
   if (!cashbox) throw domainError('PAYMENT_CASHBOX_NOT_FOUND', 'صندوق الدفعة غير موجود');
 
-  const originalCashAmount = normalizeAmount(originalCashboxTx.amount);
-  if (!(originalCashAmount > 0)) {
-    throw domainError('PAYMENT_REVERSAL_AMOUNT_INVALID', 'مبلغ حركة الصندوق الأصلية غير صالح للعكس');
-  }
-
   const paymentAmount = normalizeAmount(payment.amount);
   if (!(paymentAmount > 0)) {
     throw domainError('PAYMENT_REVERSAL_AMOUNT_INVALID', 'مبلغ الدفعة غير صالح للعكس');
   }
 
+  // If the payment was edited, its current amount reflects the net cashbox effect
+  // (original cashbox_transaction + any payment_adjustment transactions).
+  const effectiveCashAmount = payment.is_edited ? paymentAmount : normalizeAmount(originalCashboxTx.amount);
+  if (!(effectiveCashAmount > 0)) {
+    throw domainError('PAYMENT_REVERSAL_AMOUNT_INVALID', 'مبلغ حركة الصندوق الأصلية غير صالح للعكس');
+  }
+
   const cashboxBalanceBefore = normalizeAmount(cashbox.balance);
-  const cashboxDelta = originalCashboxTx.direction === 'in' ? -originalCashAmount : originalCashAmount;
+  const cashboxDelta = originalCashboxTx.direction === 'in' ? -effectiveCashAmount : effectiveCashAmount;
   if (cashboxDelta < 0 && cashboxBalanceBefore < Math.abs(cashboxDelta) - 0.001) {
     throw domainError('PAYMENT_REVERSAL_BALANCE_INVALID', 'رصيد الصندوق لا يكفي لعكس هذه الدفعة');
   }
@@ -202,7 +204,7 @@ async function reversePaymentInTransaction(db, options) {
     [
       payment.cashbox_id,
       payment.id,
-      originalCashAmount,
+      effectiveCashAmount,
       reversalDirection,
       cashboxBalanceBefore,
       cashboxBalanceAfter,

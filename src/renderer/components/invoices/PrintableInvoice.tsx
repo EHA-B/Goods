@@ -42,7 +42,7 @@ type Props = {
 };
 
 const money = (value: number, currency = "SYP") =>
-  `${value.toLocaleString("en-US")} ${currency === "SYP" ? "ل.س" : currency}`;
+  `${Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency === "SYP" ? "ل.س" : currency}`;
 
 function paginateItems(items: PrintItem[], maxIntermediate: number, maxLast: number): PrintItem[][] {
   if (items.length <= maxLast) {

@@ -81,6 +81,8 @@ type CustomerPayment = {
   currency?: string | null;
   exchange_rate?: number | string | null;
   amount_base?: number | string | null;
+  balance_before?: number | string | null;
+  balance_after?: number | string | null;
   payment_date: string;
   payment_method?: string | null;
   reference_number?: string | null;
@@ -816,6 +818,10 @@ export default function CustomerDetailsPage() {
                     </th>
 
                     <th className="px-4 py-3 text-right">
+                      الرصيد بعد التسديد
+                    </th>
+
+                    <th className="px-4 py-3 text-right">
                       الصندوق
                     </th>
 
@@ -860,6 +866,35 @@ export default function CustomerDetailsPage() {
                                 "SYP",
                             )}
                           </span>
+                        </td>
+
+                        <td className="px-4 py-3 font-semibold">
+                          {payment.balance_after !==
+                            null &&
+                          payment.balance_after !==
+                            undefined ? (
+                            <span dir="ltr">
+                              {money(
+                                payment.balance_after,
+                                "SYP",
+                              )}{" "}
+                              (
+                              {Math.abs(
+                                numberValue(
+                                  payment.balance_after,
+                                ),
+                              ) < 0.005
+                                ? "متوازن"
+                                : numberValue(
+                                      payment.balance_after,
+                                    ) > 0
+                                  ? "عليه"
+                                  : "له"}
+                              )
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
 
                         <td className="px-4 py-3">

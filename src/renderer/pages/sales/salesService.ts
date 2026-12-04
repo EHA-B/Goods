@@ -59,7 +59,7 @@ export const salesService = {
       window.stockliteApi.cashboxes.list(),
     ]);
     return {
-      customers: customers.filter((item) => Boolean(item.isActive)),
+      customers,
       cashboxes: cashboxes.filter((item) => Boolean(item.isActive)),
     };
   },

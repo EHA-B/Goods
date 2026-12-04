@@ -127,7 +127,6 @@ class SaleInvoiceController {
             if (customer_id) {
                 const customer = await dbGet(db, 'SELECT * FROM customers WHERE id = ?', [customer_id]);
                 if (!customer) throw { code: 'CUSTOMER_NOT_FOUND', message: 'العميل غير موجود' };
-                if (!customer.isActive) throw { code: 'INACTIVE_CUSTOMER', message: 'العميل غير نشط' };
             }
 
             // 2. Map items to calculation shape (product-only, no batch selection)
@@ -373,7 +372,7 @@ class SaleInvoiceController {
 
             if (customer_id) {
                 const customer = await dbGet(db, 'SELECT * FROM customers WHERE id = ?', [customer_id]);
-                if (!customer || !customer.isActive) throw { code: 'CUSTOMER_NOT_FOUND', message: 'العميل غير موجود أو غير نشط' };
+                if (!customer) throw { code: 'CUSTOMER_NOT_FOUND', message: 'العميل غير موجود' };
             }
 
             const invNumber = String(invoice_number ?? oldInvoice.invoice_number).trim();

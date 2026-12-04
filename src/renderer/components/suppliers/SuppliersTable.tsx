@@ -25,7 +25,7 @@ export default function SuppliersTable({ suppliers, onView, onEdit, onDelete }: 
           <DataTableCell><span className="block max-w-56 truncate" title={supplier.address}>{supplier.address || "—"}</span></DataTableCell>
           <DataTableCell>{supplier.initialBalance === 0 ? <span className="font-bold text-[var(--text-muted)]">0 ل.س</span> : supplier.initialBalance > 0 ? <div><p className="font-bold text-[var(--danger)]">{money(supplier.initialBalance)} ل.س</p><p className="mt-1 text-xs text-[var(--text-muted)]">له</p></div> : <div><p className="font-bold text-[var(--success)]">{money(supplier.initialBalance)} ل.س</p><p className="mt-1 text-xs text-[var(--text-muted)]">عليه</p></div>}</DataTableCell>
           <DataTableCell>{supplier.balance === 0 ? <span className="font-bold text-[var(--text-muted)]">متوازن</span> : supplier.balance > 0 ? <div><p className="font-bold text-[var(--danger)]">{money(supplier.balance)} ل.س</p><p className="mt-1 text-xs text-[var(--text-muted)]">له</p></div> : <div><p className="font-bold text-[var(--success)]">{money(supplier.balance)} ل.س</p><p className="mt-1 text-xs text-[var(--text-muted)]">عليه</p></div>}</DataTableCell>
-          <DataTableCell><StatusBadge variant={supplier.isActive ? "success" : "danger"}>{supplier.isActive ? "نشط" : "غير نشط"}</StatusBadge></DataTableCell>
+          <DataTableCell><StatusBadge variant={supplier.isActive ? "success" : "warning"}>{supplier.isActive ? "طبيعي" : "دوّار"}</StatusBadge></DataTableCell>
           <DataTableCell><SupplierActions supplier={supplier} onView={onView} onEdit={onEdit} onDelete={onDelete} /></DataTableCell>
         </DataTableRow>
       ))}</DataTableBody>

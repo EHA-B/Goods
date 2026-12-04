@@ -293,7 +293,6 @@ class PurchaseInvoiceController {
             // 1. Validate supplier
             const supplier = await dbGet(db, 'SELECT * FROM suppliers WHERE id = ?', [supplier_id]);
             if (!supplier) throw { code: 'SUPPLIER_NOT_FOUND', message: 'المورد غير موجود' };
-            if (!supplier.isActive) throw { code: 'INACTIVE_SUPPLIER', message: 'المورد غير نشط' };
 
             // 2. Map items to common shape
             const mappedItems = items.map((item) => {
@@ -567,7 +566,6 @@ class PurchaseInvoiceController {
 
             const supplier = await dbGet(db, 'SELECT * FROM suppliers WHERE id = ?', [invoice.supplier_id]);
             if (!supplier) throw { code: 'SUPPLIER_NOT_FOUND', message: 'المورد غير موجود' };
-            if (!supplier.isActive) throw { code: 'INACTIVE_SUPPLIER', message: 'المورد غير نشط' };
 
             const mappedItems = items.map((item) => {
                 const rawPrice = Number(item.purchase_price ?? item.unit_price ?? item.price ?? 0);
@@ -704,7 +702,7 @@ class PurchaseInvoiceController {
             const oldItems = await dbAll(db, 'SELECT * FROM purchase_invoice_items WHERE purchase_invoice_id = ? ORDER BY id', [id]);
 
             const supplier = await dbGet(db, 'SELECT * FROM suppliers WHERE id = ?', [supplier_id]);
-            if (!supplier || !supplier.isActive) throw { code: 'SUPPLIER_NOT_FOUND', message: 'المورد غير موجود أو غير نشط' };
+            if (!supplier) throw { code: 'SUPPLIER_NOT_FOUND', message: 'المورد غير موجود' };
 
             const paidAmount = normalizeAmount(oldInvoice.paid_amount);
             const activePayments = await dbAll(db, `SELECT * FROM payments WHERE invoice_id = ? AND payment_type = 'purchase' AND status = 'active'`, [id]);

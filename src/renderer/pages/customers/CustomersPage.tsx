@@ -130,10 +130,10 @@ export default function CustomersPage() {
             statusFilter ===
               "all" ||
             (statusFilter ===
-              "active" &&
+              "normal" &&
               customer.isActive) ||
             (statusFilter ===
-              "inactive" &&
+              "temporary" &&
               !customer.isActive) ||
             (statusFilter ===
               "debtor" &&

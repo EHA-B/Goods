@@ -330,6 +330,7 @@ export default function DocumentPrintPage({
   /** Optional sort & filter for full customer/supplier balance sheets. */
   const [balanceSort, setBalanceSort] = useState<"name" | "id" | "balance">("name");
   const [balanceFilter, setBalanceFilter] = useState<"all" | "non_zero" | "debit" | "credit">("all");
+  const [partyStateFilter, setPartyStateFilter] = useState<"all" | "normal" | "temporary">("all");
 
   const {
     printers,
@@ -682,7 +683,7 @@ export default function DocumentPrintPage({
             header="خيارات عرض وترتيب السجل"
             description="يُعرض السجل بالترتيب في جدولين متجاورين في نفس الصفحة لاختصار المساحة."
           >
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-3">
               <label className="space-y-2 text-sm font-bold text-[var(--text-secondary)]">
                 <span>الترتيب حسب</span>
                 <Select
@@ -712,6 +713,25 @@ export default function DocumentPrintPage({
                     { value: "non_zero", label: "الحسابات ذات الرصيد فقط (غير المتوازنة)" },
                     { value: "debit", label: "حالة الرصيد: عليه فقط" },
                     { value: "credit", label: "حالة الرصيد: له فقط" },
+                  ]}
+                />
+              </label>
+
+              <label className="space-y-2 text-sm font-bold text-[var(--text-secondary)]">
+                <span>
+                  {kind === "customers_balances" ? "حالة العميل" : "حالة المورد"}
+                </span>
+                <Select
+                  value={partyStateFilter}
+                  onChange={(e) =>
+                    setPartyStateFilter(
+                      e.target.value as "all" | "normal" | "temporary",
+                    )
+                  }
+                  options={[
+                    { value: "all", label: "الكل (طبيعي ودوّار)" },
+                    { value: "normal", label: "طبيعي" },
+                    { value: "temporary", label: "دوّار" },
                   ]}
                 />
               </label>
@@ -851,6 +871,7 @@ export default function DocumentPrintPage({
             }
             sortBy={balanceSort}
             filterBy={balanceFilter}
+            partyStateFilter={partyStateFilter}
           />
         )}
 
@@ -934,11 +955,13 @@ function PartyBalancesSheet({
   partyType,
   sortBy,
   filterBy,
+  partyStateFilter,
 }: {
   d: PartyBalancesDocument;
   partyType: "customer" | "supplier";
   sortBy: "name" | "id" | "balance";
   filterBy: "all" | "non_zero" | "debit" | "credit";
+  partyStateFilter: "all" | "normal" | "temporary";
 }) {
   const rows = useMemo(() => {
     const rawList = Array.isArray(d.parties) ? d.parties : [];
@@ -949,6 +972,7 @@ function PartyBalancesSheet({
       return {
         id: Number(party.id),
         name: String(party.name ?? "—"),
+        isActive: Boolean(party.isActive),
         balance: numericBalance,
         absBalance: Math.abs(numericBalance),
         stateCode: state.code,
@@ -957,6 +981,8 @@ function PartyBalancesSheet({
     });
 
     const filtered = mapped.filter((row) => {
+      if (partyStateFilter === "normal" && !row.isActive) return false;
+      if (partyStateFilter === "temporary" && row.isActive) return false;
       if (filterBy === "non_zero") return row.stateCode !== "balanced";
       if (filterBy === "debit") return row.stateCode === "debit";
       if (filterBy === "credit") return row.stateCode === "credit";
@@ -968,7 +994,7 @@ function PartyBalancesSheet({
       if (sortBy === "balance") return b.absBalance - a.absBalance || a.name.localeCompare(b.name, "ar");
       return a.name.localeCompare(b.name, "ar");
     });
-  }, [d.parties, partyType, sortBy, filterBy]);
+  }, [d.parties, partyType, sortBy, filterBy, partyStateFilter]);
 
   // Split ordered rows sequentially into 2 side-by-side tables on the same page
   const half = Math.ceil(rows.length / 2);
@@ -1035,6 +1061,14 @@ function PartyBalancesSheet({
             partyType === "customer" ? "إجمالي عدد العملاء" : "إجمالي عدد الموردين",
             rows.length.toLocaleString("en-US"),
           ],
+          ...(partyStateFilter !== "all"
+            ? [
+                [
+                  partyType === "customer" ? "حالة العميل" : "حالة المورد",
+                  partyStateFilter === "normal" ? "طبيعي" : "دوّار",
+                ] as [string, unknown],
+              ]
+            : []),
           [
             "إجمالي الأرصدة ",
             `${fmt(totalDebit)} ل.س`,

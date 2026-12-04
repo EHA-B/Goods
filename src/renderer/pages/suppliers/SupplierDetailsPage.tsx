@@ -470,12 +470,12 @@ export default function SupplierDetailsPage() {
                   variant={
                     supplier.isActive
                       ? "success"
-                      : "danger"
+                      : "warning"
                   }
                 >
                   {supplier.isActive
-                    ? "نشط"
-                    : "غير نشط"}
+                    ? "طبيعي"
+                    : "دوّار"}
                 </StatusBadge>
               </div>
             </div>

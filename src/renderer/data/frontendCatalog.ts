@@ -44,8 +44,8 @@ const stockBatches: StockBatchLookup[] = [
 ];
 
 export const frontendCatalog = {
-  suppliers: () => suppliers.filter((item) => item.isActive),
-  customers: () => customers.filter((item) => item.isActive),
+  suppliers: () => suppliers,
+  customers: () => customers,
   products: () => products.filter((item) => item.isActive),
   cashboxes: () => cashboxes.filter((item) => item.isActive),
   saleTypes: () => saleTypes.filter((item) => item.isActive),

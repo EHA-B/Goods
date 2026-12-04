@@ -3,8 +3,8 @@ import EntityToolbar from "../ui/entity-toolbar/EntityToolbar";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "كل الحالات" },
-  { value: "active", label: "نشط" },
-  { value: "inactive", label: "غير نشط" },
+  { value: "normal", label: "طبيعي" },
+  { value: "temporary", label: "دوّار" },
   { value: "payable", label: "له رصيد" },
   { value: "advance", label: "عليه رصيد" },
 ];

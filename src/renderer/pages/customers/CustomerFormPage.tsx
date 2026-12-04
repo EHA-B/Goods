@@ -75,7 +75,7 @@ export default function CustomerFormPage() {
             "flex items-center justify-between self-end rounded-[var(--radius-sm)] border px-4 py-3 transition-colors",
             form.isActive
               ? "border-[color-mix(in_srgb,var(--success)_45%,var(--border))] bg-[var(--success-subtle)]"
-              : "border-[color-mix(in_srgb,var(--danger)_45%,var(--border))] bg-[var(--danger-subtle)]",
+              : "border-[color-mix(in_srgb,var(--warning)_45%,var(--border))] bg-[var(--warning-subtle)]",
           ].join(" ")}
         >
           <div>
@@ -87,17 +87,17 @@ export default function CustomerFormPage() {
                 "mt-1 text-xs font-bold",
                 form.isActive
                   ? "text-[var(--success)]"
-                  : "text-[var(--danger)]",
+                  : "text-[var(--warning)]",
               ].join(" ")}
             >
-              {form.isActive ? "نشط" : "غير نشط"}
+              {form.isActive ? "طبيعي" : "دوّار"}
             </p>
           </div>
 
           <Switch
             checked={form.isActive}
             onChange={(e) => update("isActive", e.target.checked)}
-            aria-label={form.isActive ? "تعطيل العميل" : "تفعيل العميل"}
+            aria-label={form.isActive ? "تحويل العميل إلى دوّار" : "تحويل العميل إلى طبيعي"}
           />
         </div>
         <div className="md:col-span-2"><FormField label="ملاحظات" htmlFor="customer-notes"><Textarea id="customer-notes" rows={5} value={form.notes} placeholder="ملاحظات عن العميل أو شروط التعامل..." onChange={(e) => update("notes", e.target.value)} /></FormField></div>

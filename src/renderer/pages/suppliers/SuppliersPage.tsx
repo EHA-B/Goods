@@ -130,10 +130,10 @@ export default function SuppliersPage() {
             statusFilter ===
               "all" ||
             (statusFilter ===
-              "active" &&
+              "normal" &&
               supplier.isActive) ||
             (statusFilter ===
-              "inactive" &&
+              "temporary" &&
               !supplier.isActive) ||
             (statusFilter ===
               "payable" &&

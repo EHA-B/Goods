@@ -31,7 +31,7 @@ export default function StockBatchFormPage() {
     }
   }, [registrationMode, supplierId]);
 
-  useEffect(() => { let cancelled = false; (async () => { try { const [details, supplierRows] = await Promise.all([inventoryService.productDetails(id), suppliersService.list()]); if (!cancelled) { setProduct(details.item); setSuppliers(supplierRows.filter((x) => x.isActive)); } } catch (e) { if (!cancelled) setError(getInventoryErrorMessage(e)); } finally { if (!cancelled) setIsLoading(false); } })(); return () => { cancelled = true; }; }, [id]);
+  useEffect(() => { let cancelled = false; (async () => { try { const [details, supplierRows] = await Promise.all([inventoryService.productDetails(id), suppliersService.list()]); if (!cancelled) { setProduct(details.item); setSuppliers(supplierRows); } } catch (e) { if (!cancelled) setError(getInventoryErrorMessage(e)); } finally { if (!cancelled) setIsLoading(false); } })(); return () => { cancelled = true; }; }, [id]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();

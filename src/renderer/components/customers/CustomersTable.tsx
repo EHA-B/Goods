@@ -106,8 +106,8 @@ export default function CustomersTable({ customers, onView, onEdit, onDelete }: 
             </DataTableCell>
 
             <DataTableCell>
-              <StatusBadge variant={customer.isActive ? "success" : "danger"}>
-                {customer.isActive ? "نشط" : "غير نشط"}
+              <StatusBadge variant={customer.isActive ? "success" : "warning"}>
+                {customer.isActive ? "طبيعي" : "دوّار"}
               </StatusBadge>
             </DataTableCell>
 

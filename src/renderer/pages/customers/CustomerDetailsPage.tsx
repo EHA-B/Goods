@@ -531,12 +531,12 @@ export default function CustomerDetailsPage() {
                   variant={
                     customer.isActive
                       ? "success"
-                      : "danger"
+                      : "warning"
                   }
                 >
                   {customer.isActive
-                    ? "نشط"
-                    : "غير نشط"}
+                    ? "طبيعي"
+                    : "دوّار"}
                 </StatusBadge>
               </div>
             </div>

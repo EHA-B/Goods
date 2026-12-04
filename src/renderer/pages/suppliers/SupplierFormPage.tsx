@@ -221,7 +221,7 @@ export default function SupplierFormPage() {
               "flex items-center justify-between self-end rounded-[var(--radius-sm)] border px-4 py-3 transition-colors",
               form.isActive
                 ? "border-[color-mix(in_srgb,var(--success)_45%,var(--border))] bg-[var(--success-subtle)]"
-                : "border-[color-mix(in_srgb,var(--danger)_45%,var(--border))] bg-[var(--danger-subtle)]",
+                : "border-[color-mix(in_srgb,var(--warning)_45%,var(--border))] bg-[var(--warning-subtle)]",
             ].join(" ")}
           >
             <div>
@@ -233,10 +233,10 @@ export default function SupplierFormPage() {
                   "mt-1 text-xs font-bold",
                   form.isActive
                     ? "text-[var(--success)]"
-                    : "text-[var(--danger)]",
+                    : "text-[var(--warning)]",
                 ].join(" ")}
               >
-                {form.isActive ? "نشط" : "غير نشط"}
+                {form.isActive ? "طبيعي" : "دوّار"}
               </p>
             </div>
 
@@ -246,7 +246,7 @@ export default function SupplierFormPage() {
                 update("isActive", event.target.checked)
               }
               aria-label={
-                form.isActive ? "تعطيل المورد" : "تفعيل المورد"
+                form.isActive ? "تحويل المورد إلى دوّار" : "تحويل المورد إلى طبيعي"
               }
             />
           </div>

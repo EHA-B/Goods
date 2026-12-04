@@ -30,7 +30,7 @@ export const purchasesService = {
       window.stockliteApi.suppliers.list(),
       window.stockliteApi.cashboxes.list(),
     ]);
-    const suppliers = (suppliersRaw as PartyApiRecord[]).filter((item) => Boolean(item.isActive));
+    const suppliers = suppliersRaw as PartyApiRecord[];
     const cashboxes = (cashboxesRaw as CashboxApiRecord[]).filter((item) => Boolean(item.isActive));
     return { suppliers, cashboxes };
   },

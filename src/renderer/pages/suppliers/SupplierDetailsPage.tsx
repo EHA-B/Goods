@@ -160,6 +160,9 @@ function getPaymentMethodLabel(
     case "credit":
       return "آجل";
 
+    case "discount":
+      return "خصم";
+
     case "":
     case null:
     case undefined:
@@ -865,7 +868,9 @@ export default function SupplierDetailsPage() {
                             ? payment.referenceNumber
                             : payment.invoiceId
                               ? `فاتورة رقم ${payment.invoiceId}`
-                              : "—"}
+                              : payment.paymentType === "discount" || payment.paymentMethod === "discount"
+                                ? "خصم على الرصيد"
+                                : "—"}
                         </td>
 
                         <td className="px-4 py-3">

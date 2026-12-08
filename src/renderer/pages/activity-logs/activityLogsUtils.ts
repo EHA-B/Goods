@@ -3,7 +3,7 @@ export const actionLabels: Record<string,string> = {
   auth_login:"تسجيل الدخول", auth_logout:"تسجيل الخروج", password_changed:"تغيير كلمة المرور",
   sale_created:"إنشاء فاتورة بيع", sale_edited:"تعديل فاتورة بيع", sale_cancelled:"إلغاء فاتورة بيع", sale_payment_recorded:"تسجيل دفعة بيع", sale_payment_reversed:"عكس دفعة بيع",
   purchase_created:"إنشاء فاتورة شراء", purchase_edited:"تعديل فاتورة شراء", purchase_cancelled:"إلغاء فاتورة شراء", purchase_payment_recorded:"تسجيل دفعة شراء", purchase_payment_reversed:"عكس دفعة شراء",
-  payment_edited:"تعديل دفعة",
+  payment_edited:"تعديل دفعة", discount_recorded:"تسجيل خصم على الرصيد",
   purchase_commission_closed:"إغلاق تسوية أمانة", purchase_commission_reversed:"عكس تسوية أمانة",
   backup_created:"إنشاء نسخة احتياطية", backup_restored:"استعادة نسخة احتياطية",
 };
@@ -36,6 +36,7 @@ export const activityFieldLabels: Record<string, string> = {
   added_items: "عدد الأصناف المضافة", added_total: "إجمالي الإضافة", settlement_id: "رقم التسوية",
   payment_id: "رقم الدفعة", invoice_id: "رقم الفاتورة", amount_base: "المبلغ بالعملة الأساسية",
   delta_amount: "فرق المبلغ", delta_amount_base: "فرق المبلغ بالعملة الأساسية",
+  cashbox_delta: "أثر تعديل الصندوق", party_delta: "أثر تعديل الرصيد",
   adjustment_cashbox_transaction_id: "حركة تسوية الصندوق",
   cashbox_transaction_id: "حركة الصندوق الأصلية", reversal_cashbox_transaction_id: "حركة الصندوق العكسية",
   old_paid_amount: "المدفوع قبل العكس", new_paid_amount: "المدفوع بعد العكس",
@@ -51,7 +52,7 @@ const valueLabels: Record<string, string> = {
   active: "فعال", cancelled: "ملغاة", confirmed: "مؤكدة", paid: "مدفوعة", partially_paid: "مدفوعة جزئيًا",
   draft: "مسودة", settled: "تمت التسوية", pending: "بانتظار التسوية", reversed: "معكوسة",
   standard: "عادية", consignment: "أمانة", income: "إيراد", expense: "مصروف", in: "دخول", out: "خروج",
-  sale: "مبيعات", purchase: "مشتريات", sale_reversal: "عكس دفعة مبيعات", purchase_reversal: "عكس دفعة مشتريات", customer: "عميل", supplier: "مورد", company: "علينا", SYP: "ل.س", USD: "دولار",
+  sale: "مبيعات", purchase: "مشتريات", sale_reversal: "عكس دفعة مبيعات", purchase_reversal: "عكس دفعة مشتريات", general_receipt: "سند قبض عام", general_payment: "سند دفع عام", discount: "خصم على الرصيد", customer: "عميل", supplier: "مورد", company: "علينا", SYP: "ل.س", USD: "دولار",
 };
 export function stringifyValue(value:unknown){
   if(value===null||value===undefined||value==="") return "—";

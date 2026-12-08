@@ -308,6 +308,8 @@ const stockliteApi = {
       invokeApi("api:payment:recordGeneralReceipt", input),
     recordGeneralPayment: (input: unknown) =>
       invokeApi("api:payment:recordGeneralPayment", input),
+    recordDiscount: (input: unknown) =>
+      invokeApi("api:payment:recordDiscount", input),
     reverseSale: (paymentId: number, reason: string, password: string) =>
       invokeApi("api:payment:reverseSalePayment", paymentId, reason, password),
     reversePurchase: (paymentId: number, reason: string, password: string) =>

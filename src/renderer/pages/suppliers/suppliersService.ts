@@ -16,6 +16,7 @@ export type Supplier = {
 export type SupplierPayment = {
   id: number;
   invoiceId: number;
+  paymentType: string;
   amount: number;
   balanceAfter: number | null;
   paymentDate: string;
@@ -172,6 +173,7 @@ export const suppliersService = {
       payments: (result.payments ?? []).map((row) => ({
         id: Number(row.id ?? 0),
         invoiceId: Number(row.invoice_id ?? 0),
+        paymentType: String(row.payment_type ?? ""),
         amount: Number(row.amount ?? 0),
         balanceAfter:
           row.balance_after !== null && row.balance_after !== undefined

@@ -48,6 +48,21 @@ async function ensurePaymentEditAuditColumns(db) {
     }
 }
 
+function getSignedPartyEffect(paymentType, partyType, amountBase) {
+    if (paymentType === 'sale' || paymentType === 'purchase' || paymentType === 'discount') return -amountBase;
+    if (paymentType === 'general_receipt') return partyType === 'customer' ? -amountBase : amountBase;
+    if (paymentType === 'general_payment') return partyType === 'supplier' ? -amountBase : amountBase;
+    return 0;
+}
+
+const PAYMENT_TYPE_AR = {
+    sale: 'دفعة مبيعات',
+    purchase: 'دفعة مشتريات',
+    general_receipt: 'سند قبض عام',
+    general_payment: 'سند دفع عام',
+    discount: 'خصم على الرصيد',
+};
+
 class PaymentController {
 
     // ─── Internal helpers ─────────────────────────────────────────────────
@@ -493,6 +508,80 @@ class PaymentController {
         }
     }
 
+    // ─── recordDiscount ───────────────────────────────────────────────────
+
+    async recordDiscount(input) {
+        const { party_type, party_id, amount, payment_date, notes, currency, exchange_rate } = input ?? {};
+
+        if (!['customer', 'supplier'].includes(party_type)) {
+            throw { code: 'VALIDATION_ERROR', message: 'party_type يجب أن يكون customer أو supplier' };
+        }
+        if (!party_id) throw { code: 'VALIDATION_ERROR', message: 'party_id مطلوب' };
+        const validatedAmount = validatePositiveAmount(amount, 'amount');
+        const validatedDate = validateDate(payment_date, 'payment_date');
+
+        const normalizedCurrency = normalizeCurrency(currency || 'SYP');
+        const paymentExchangeRate = normalizedCurrency === 'SYP'
+            ? 1
+            : normalizeExchangeRate(normalizedCurrency, exchange_rate);
+        const amountBase = toBaseAmount(validatedAmount, paymentExchangeRate);
+        const cleanNotes = notes ? String(notes).trim() || null : null;
+
+        const db = await dbmanager.init();
+
+        try {
+            await dbRun(db, 'BEGIN TRANSACTION');
+
+            // 1. Subtract discount amount from party balance (no cashbox effect)
+            const partyBalance = await this._updatePartyBalance(db, party_type, party_id, -amountBase);
+
+            // 2. Record discount entry in payments (cashbox_id = NULL)
+            const { lastID: paymentId } = await dbRun(db,
+                `INSERT INTO payments
+                   (party_type, party_id, payment_type, invoice_id, cashbox_id, amount, currency, exchange_rate, amount_base,
+                    payment_date, payment_method, status, balance_before, balance_after, notes, created_at, updated_at)
+                 VALUES (?, ?, 'discount', NULL, NULL, ?, ?, ?, ?, ?, 'discount', 'active', ?, ?, ?, datetime('now'), datetime('now'))`,
+                [
+                    party_type,
+                    party_id,
+                    validatedAmount,
+                    normalizedCurrency,
+                    paymentExchangeRate,
+                    amountBase,
+                    validatedDate,
+                    partyBalance.balanceBefore,
+                    partyBalance.balanceAfter,
+                    cleanNotes,
+                ]
+            );
+
+            // 3. Activity log
+            await logActivity(db, 'discount_recorded', 'payments', paymentId, {
+                party_type,
+                party_id,
+                amount: validatedAmount,
+                currency: normalizedCurrency,
+                exchange_rate: paymentExchangeRate,
+                amount_base: amountBase,
+                balance_before: partyBalance.balanceBefore,
+                balance_after: partyBalance.balanceAfter,
+                notes: cleanNotes,
+            });
+
+            await dbRun(db, 'COMMIT');
+
+            const payment = await this.getPayment(paymentId);
+            const partyTable = party_type === 'customer' ? 'customers' : 'suppliers';
+            const party = await dbGet(db, `SELECT * FROM ${partyTable} WHERE id = ?`, [party_id]);
+
+            return { payment, party };
+
+        } catch (err) {
+            await new Promise((res) => db.run('ROLLBACK', () => res()));
+            throw err;
+        }
+    }
+
     // ─── reverseSalePayment ───────────────────────────────────────────────
 
     async reverseSalePayment(paymentId, reason, userId = null) {
@@ -543,11 +632,11 @@ class PaymentController {
         }
     }
 
-    // ─── updatePayment (amount & notes with "معدلة" audit + archive) ──────
+    // ─── updatePayment (amount, type & notes with "معدلة" audit + archive) ─
 
     async updatePayment(paymentId, input, userId = null) {
         if (!paymentId) throw { code: 'VALIDATION_ERROR', message: 'paymentId مطلوب' };
-        const { amount, notes } = input ?? {};
+        const { amount, notes, payment_type } = input ?? {};
         const validatedAmount = validatePositiveAmount(amount, 'amount');
 
         const db = await dbmanager.init();
@@ -561,8 +650,21 @@ class PaymentController {
             if (payment.status !== 'active') {
                 throw { code: 'PAYMENT_NOT_EDITABLE', message: 'لا يمكن تعديل دفعة معكوسة أو غير نشطة' };
             }
-            if (!['sale', 'purchase', 'general_receipt', 'general_payment'].includes(payment.payment_type)) {
+            if (!['sale', 'purchase', 'general_receipt', 'general_payment', 'discount'].includes(payment.payment_type)) {
                 throw { code: 'PAYMENT_NOT_EDITABLE', message: 'لا يمكن تعديل حركة عكس دفعة' };
+            }
+
+            const nextPaymentType = payment_type !== undefined ? payment_type : payment.payment_type;
+            const typeChanged = nextPaymentType !== payment.payment_type;
+            if (typeChanged) {
+                const isGeneralOld = ['general_receipt', 'general_payment'].includes(payment.payment_type) && !payment.invoice_id;
+                const isGeneralNew = ['general_receipt', 'general_payment'].includes(nextPaymentType);
+                if (!isGeneralOld || !isGeneralNew) {
+                    throw {
+                        code: 'PAYMENT_TYPE_NOT_EDITABLE',
+                        message: 'لا يمكن تغيير نوع الدفعة المرتبطة بفاتورة؛ يمكن التبديل بين قبض ودفع للسندات العامة فقط',
+                    };
+                }
             }
 
             const oldAmount = normalizeAmount(payment.amount);
@@ -574,8 +676,8 @@ class PaymentController {
                 ? (String(notes).trim() || null)
                 : oldNotes;
 
-            if (Math.abs(deltaAmount) <= 0.0001 && nextNotes === oldNotes) {
-                throw { code: 'VALIDATION_ERROR', message: 'لم يتم إجراء أي تغيير على المبلغ أو الملاحظات' };
+            if (Math.abs(deltaAmount) <= 0.0001 && nextNotes === oldNotes && !typeChanged) {
+                throw { code: 'VALIDATION_ERROR', message: 'لم يتم إجراء أي تغيير على الدفعة' };
             }
 
             // Validate linked invoice if this is a sale/purchase invoice payment
@@ -620,11 +722,19 @@ class PaymentController {
             let partyBalance = null;
             const resolvedPartyType = payment.party_type || (payment.payment_type === 'purchase' ? 'supplier' : 'customer');
 
-            if (Math.abs(deltaAmount) > 0.0001) {
+            const isOldCashboxIn = payment.payment_type === 'sale' || payment.payment_type === 'general_receipt';
+            const isNewCashboxIn = nextPaymentType === 'sale' || nextPaymentType === 'general_receipt';
+            const oldCashboxSigned = payment.payment_type === 'discount' ? 0 : (isOldCashboxIn ? oldAmount : -oldAmount);
+            const newCashboxSigned = nextPaymentType === 'discount' ? 0 : (isNewCashboxIn ? newAmount : -newAmount);
+            const cashboxDelta = Math.round((newCashboxSigned - oldCashboxSigned) * 100) / 100;
+
+            const oldPartySigned = getSignedPartyEffect(payment.payment_type, resolvedPartyType, oldAmountBase);
+            const newPartySigned = getSignedPartyEffect(nextPaymentType, resolvedPartyType, newAmountBase);
+            const partyDelta = Math.round((newPartySigned - oldPartySigned) * 100) / 100;
+
+            if (Math.abs(cashboxDelta) > 0.0001) {
                 // 1. Validate & adjust cashbox balance
                 const cashbox = await this._loadActiveCashbox(db, payment.cashbox_id);
-                const isCashboxIn = payment.payment_type === 'sale' || payment.payment_type === 'general_receipt';
-                const cashboxDelta = isCashboxIn ? deltaAmount : -deltaAmount;
 
                 if (cashboxDelta < 0) {
                     const cashboxBalance = normalizeAmount(cashbox.balance);
@@ -637,7 +747,11 @@ class PaymentController {
                 }
 
                 const adjustmentDate = new Date().toISOString().slice(0, 10);
-                const adjustmentNote = `تعديل دفعة #${payment.id} (${oldAmount} → ${newAmount})`;
+                const oldLabel = PAYMENT_TYPE_AR[payment.payment_type] || payment.payment_type;
+                const newLabel = PAYMENT_TYPE_AR[nextPaymentType] || nextPaymentType;
+                const adjustmentNote = typeChanged
+                    ? `تعديل دفعة #${payment.id} (${oldLabel} ${oldAmount} → ${newLabel} ${newAmount})`
+                    : `تعديل دفعة #${payment.id} (${oldAmount} → ${newAmount})`;
                 cbResult = await this._updateCashboxBalance(
                     db,
                     payment.cashbox_id,
@@ -647,19 +761,11 @@ class PaymentController {
                     adjustmentDate,
                     adjustmentNote
                 );
+            }
 
+            if (payment.party_id && Math.abs(partyDelta) > 0.0001) {
                 // 2. Adjust party balance
-                if (payment.party_id && Math.abs(deltaAmountBase) > 0.0001) {
-                    let partyDelta = 0;
-                    if (payment.payment_type === 'sale' || payment.payment_type === 'purchase') {
-                        partyDelta = -deltaAmountBase;
-                    } else if (payment.payment_type === 'general_receipt') {
-                        partyDelta = resolvedPartyType === 'customer' ? -deltaAmountBase : deltaAmountBase;
-                    } else if (payment.payment_type === 'general_payment') {
-                        partyDelta = resolvedPartyType === 'supplier' ? -deltaAmountBase : deltaAmountBase;
-                    }
-                    partyBalance = await this._updatePartyBalance(db, resolvedPartyType, payment.party_id, partyDelta);
-                }
+                partyBalance = await this._updatePartyBalance(db, resolvedPartyType, payment.party_id, partyDelta);
             }
 
             const nextBalanceAfter = partyBalance ? partyBalance.balanceAfter : (payment.balance_after ?? null);
@@ -669,7 +775,8 @@ class PaymentController {
             await dbRun(
                 db,
                 `UPDATE payments
-                    SET amount = ?,
+                    SET payment_type = ?,
+                        amount = ?,
                         amount_base = ?,
                         notes = ?,
                         balance_after = ?,
@@ -680,6 +787,7 @@ class PaymentController {
                         updated_at = datetime('now')
                   WHERE id = ?`,
                 [
+                    nextPaymentType,
                     newAmount,
                     newAmountBase,
                     nextNotes,
@@ -693,7 +801,7 @@ class PaymentController {
             // 4. Recalculate & validate invoice payment state
             let updatedInvoice = null;
             if (invoice && invoiceTable) {
-                updatedInvoice = await recalculateInvoicePaymentState(db, payment.payment_type, invoice);
+                updatedInvoice = await recalculateInvoicePaymentState(db, nextPaymentType, invoice);
                 if (normalizeAmount(updatedInvoice.paid_amount) > normalizeAmount(updatedInvoice.total) + 0.001) {
                     const maxAllowedTotal = normalizeAmount(updatedInvoice.total);
                     throw {
@@ -702,7 +810,7 @@ class PaymentController {
                     };
                 }
                 if (
-                    payment.payment_type === 'sale' &&
+                    nextPaymentType === 'sale' &&
                     !updatedInvoice.customer_id &&
                     normalizeAmount(updatedInvoice.remaining_amount) > 0.001
                 ) {
@@ -727,10 +835,13 @@ class PaymentController {
                 edit_count: Number(payment.edit_count ?? 0),
             };
             const newArchive = {
+                payment_type: nextPaymentType,
                 amount: newAmount,
                 amount_base: newAmountBase,
                 delta_amount: deltaAmount,
                 delta_amount_base: deltaAmountBase,
+                cashbox_delta: cashboxDelta,
+                party_delta: partyDelta,
                 currency: paymentCurrency,
                 notes: nextNotes,
                 balance_after: nextBalanceAfter,
@@ -748,7 +859,9 @@ class PaymentController {
             await dbRun(db, 'COMMIT');
 
             const updatedPayment = await this.getPayment(payment.id);
-            const updatedCashbox = await dbGet(db, 'SELECT * FROM cashboxes WHERE id = ?', [payment.cashbox_id]);
+            const updatedCashbox = payment.cashbox_id
+                ? await dbGet(db, 'SELECT * FROM cashboxes WHERE id = ?', [payment.cashbox_id])
+                : null;
             const party = payment.party_id
                 ? await dbGet(
                       db,

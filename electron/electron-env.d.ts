@@ -205,9 +205,9 @@ type PaymentRecord = {
   id: number;
   party_type: 'customer' | 'supplier' | null;
   party_id: number | null;
-  payment_type: 'sale' | 'purchase' | 'sale_reversal' | 'purchase_reversal' | 'general_receipt' | 'general_payment';
-  invoice_id: number;
-  cashbox_id: number;
+  payment_type: 'sale' | 'purchase' | 'sale_reversal' | 'purchase_reversal' | 'general_receipt' | 'general_payment' | 'discount';
+  invoice_id: number | null;
+  cashbox_id: number | null;
   cashbox_name?: string | null;
   amount: number;
   currency: string;
@@ -232,6 +232,7 @@ type PaymentRecord = {
 type UpdatePaymentInput = {
   amount: number;
   notes?: string | null;
+  payment_type?: 'general_receipt' | 'general_payment';
 };
 
 type PaymentEditArchiveEntry = {
@@ -241,6 +242,7 @@ type PaymentEditArchiveEntry = {
   user_name: string;
   created_at: string;
   old_data: {
+    payment_type?: string;
     amount?: number;
     amount_base?: number;
     currency?: string;
@@ -249,10 +251,13 @@ type PaymentEditArchiveEntry = {
     edit_count?: number;
   } | null;
   new_data: {
+    payment_type?: string;
     amount?: number;
     amount_base?: number;
     delta_amount?: number;
     delta_amount_base?: number;
+    cashbox_delta?: number;
+    party_delta?: number;
     currency?: string;
     notes?: string | null;
     balance_after?: number | null;
@@ -633,6 +638,7 @@ interface Window {
       recordPurchase(input: RecordPurchasePaymentInput): Promise<{ payment: PaymentRecord; invoice: PurchaseInvoiceRecord; cashbox: CashboxApiRecord }>;
       recordGeneralReceipt(input: { party_type: string; party_id: number; cashbox_id: number; amount: number; payment_date: string; notes?: string }): Promise<any>;
       recordGeneralPayment(input: { party_type: string; party_id: number; cashbox_id: number; amount: number; payment_date: string; notes?: string }): Promise<any>;
+      recordDiscount(input: { party_type: 'customer' | 'supplier'; party_id: number; amount: number; payment_date: string; currency?: string; exchange_rate?: number; notes?: string }): Promise<{ payment: PaymentRecord; party: PartyApiRecord }>;
       reverseSale(paymentId: number, reason: string, password: string): Promise<{ reversedPayment: PaymentRecord; invoice: SaleInvoiceRecord; cashbox: CashboxApiRecord }>;
       reversePurchase(paymentId: number, reason: string, password: string): Promise<{ reversedPayment: PaymentRecord; invoice: PurchaseInvoiceRecord; cashbox: CashboxApiRecord }>;
       update(paymentId: number, input: UpdatePaymentInput, password: string): Promise<{ payment: PaymentRecord; invoice: SaleInvoiceRecord | PurchaseInvoiceRecord | null; cashbox: CashboxApiRecord; party: PartyApiRecord | null }>;

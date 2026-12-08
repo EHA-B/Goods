@@ -1,13 +1,24 @@
 import { useEffect, useState } from "react";
 import { LockKeyhole, Pencil } from "lucide-react";
-import { Button, Dialog, Input, Textarea } from "../ui";
+import { Button, Dialog, Input, Select, Textarea } from "../ui";
+
+export type GeneralPaymentKind = "general_receipt" | "general_payment";
 
 export type PaymentEditDialogPayment = {
   id: number;
   amount: number;
+  payment_type?: string | null;
   currency?: string | null;
   cashbox_name?: string | null;
   notes?: string | null;
+};
+
+const PAYMENT_TYPE_LABELS: Record<string, string> = {
+  sale: "دفعة مبيعات",
+  purchase: "دفعة مشتريات",
+  general_receipt: "سند قبض عام",
+  general_payment: "سند دفع عام",
+  discount: "خصم على الرصيد",
 };
 
 export default function PaymentEditDialog({
@@ -25,29 +36,54 @@ export default function PaymentEditDialog({
   loading?: boolean;
   error?: string;
   onClose: () => void;
-  onConfirm: (input: { amount: number; notes: string; password: string }) => Promise<void> | void;
+  onConfirm: (input: {
+    amount: number;
+    notes: string;
+    payment_type?: GeneralPaymentKind;
+    password: string;
+  }) => Promise<void> | void;
 }) {
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
+  const [paymentType, setPaymentType] = useState<GeneralPaymentKind>("general_receipt");
   const [password, setPassword] = useState("");
+
+  const isGeneralPayment =
+    payment?.payment_type === "general_receipt" ||
+    payment?.payment_type === "general_payment";
 
   useEffect(() => {
     if (open && payment) {
       setAmount(String(payment.amount ?? ""));
       setNotes(payment.notes ?? "");
+      if (payment.payment_type === "general_payment") {
+        setPaymentType("general_payment");
+      } else {
+        setPaymentType("general_receipt");
+      }
       setPassword("");
     }
-  }, [open, payment?.id, payment?.amount, payment?.notes]);
+  }, [open, payment?.id, payment?.amount, payment?.notes, payment?.payment_type]);
 
   const parsedAmount = Number(amount);
   const amountValid = Number.isFinite(parsedAmount) && parsedAmount > 0;
+  const typeChanged = Boolean(isGeneralPayment && paymentType !== payment?.payment_type);
   const hasChanged = Boolean(
     payment &&
       (Math.abs(parsedAmount - Number(payment.amount ?? 0)) > 0.0001 ||
-        notes.trim() !== (payment.notes ?? "").trim()),
+        notes.trim() !== (payment.notes ?? "").trim() ||
+        typeChanged),
   );
   const canSubmit = Boolean(payment && amountValid && hasChanged && password && !loading);
   const currency = payment?.currency || "SYP";
+
+  const handleConfirm = () =>
+    void onConfirm({
+      amount: parsedAmount,
+      notes: notes.trim(),
+      ...(isGeneralPayment ? { payment_type: paymentType } : {}),
+      password,
+    });
 
   return (
     <Dialog
@@ -63,13 +99,7 @@ export default function PaymentEditDialog({
             disabled={!canSubmit}
             isLoading={loading}
             startIcon={<Pencil size={16} />}
-            onClick={() =>
-              void onConfirm({
-                amount: parsedAmount,
-                notes: notes.trim(),
-                password,
-              })
-            }
+            onClick={handleConfirm}
           >
             حفظ التعديل
           </Button>
@@ -78,7 +108,9 @@ export default function PaymentEditDialog({
     >
       <div className="space-y-4">
         <div className="rounded-[var(--radius-md)] border border-amber-300 bg-amber-50/80 p-3 text-sm leading-6 text-amber-900">
-          سيتم تعديل الدفعة وتحديث أرصدة الصندوق والحساب والفاتورة تلقائيًا ضمن عملية واحدة، مع تمييز الدفعة بوسم <strong>معدلة</strong> وحفظ نسخة كاملة في أرشيف التعديلات.
+          {payment?.payment_type === "discount"
+            ? <>سيتم تعديل الخصم وتحديث رصيد الحساب تلقائيًا دون التأثير على أي صندوق، مع تمييزه بوسم <strong>معدلة</strong> وحفظ نسخة كاملة في أرشيف التعديلات.</>
+            : <>سيتم تعديل الدفعة وتحديث أرصدة الصندوق والحساب والفاتورة تلقائيًا ضمن عملية واحدة، مع تمييز الدفعة بوسم <strong>معدلة</strong> وحفظ نسخة كاملة في أرشيف التعديلات.</>}
         </div>
 
         {payment && (
@@ -92,6 +124,12 @@ export default function PaymentEditDialog({
                 {Number(payment.amount || 0).toLocaleString("en-US")} {currency}
               </strong>
             </div>
+            {payment.payment_type && (
+              <div>
+                <span className="text-[var(--text-muted)]">النوع الحالي:</span>{" "}
+                <strong>{PAYMENT_TYPE_LABELS[payment.payment_type] ?? payment.payment_type}</strong>
+              </div>
+            )}
             {invoiceLabel && (
               <div>
                 <span className="text-[var(--text-muted)]">الفاتورة:</span> <strong>{invoiceLabel}</strong>
@@ -102,6 +140,22 @@ export default function PaymentEditDialog({
                 <span className="text-[var(--text-muted)]">الصندوق:</span> <strong>{payment.cashbox_name}</strong>
               </div>
             )}
+          </div>
+        )}
+
+        {isGeneralPayment && (
+          <div>
+            <label className="mb-1.5 block text-sm font-bold text-[var(--text-primary)]">
+              نوع السند (قبض أو دفع)
+            </label>
+            <Select
+              value={paymentType}
+              onChange={(e) => setPaymentType(e.target.value as GeneralPaymentKind)}
+              options={[
+                { value: "general_receipt", label: "سند قبض عام (استلام دفعة)" },
+                { value: "general_payment", label: "سند دفع عام (تسديد دفعة)" },
+              ]}
+            />
           </div>
         )}
 
@@ -138,11 +192,7 @@ export default function PaymentEditDialog({
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && canSubmit) {
-                void onConfirm({
-                  amount: parsedAmount,
-                  notes: notes.trim(),
-                  password,
-                });
+                handleConfirm();
               }
             }}
           />

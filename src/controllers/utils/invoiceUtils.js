@@ -113,7 +113,7 @@ async function ensurePartyInitialBalanceColumn(db, tableName) {
                            WHERE (p.party_type = 'customer' OR (p.party_type IS NULL AND p.payment_type = 'sale'))
                              AND p.party_id = customers.id
                              AND LOWER(COALESCE(p.status, 'active')) = 'active'
-                             AND p.payment_type IN ('sale', 'general_receipt')
+                             AND p.payment_type IN ('sale', 'general_receipt', 'discount')
                          ), 0)
                        - COALESCE((
                            SELECT SUM(COALESCE(p.amount_base, p.amount * COALESCE(NULLIF(p.exchange_rate, 0), 1), 0))
@@ -144,7 +144,7 @@ async function ensurePartyInitialBalanceColumn(db, tableName) {
                            WHERE (p.party_type = 'supplier' OR (p.party_type IS NULL AND p.payment_type = 'purchase'))
                              AND p.party_id = suppliers.id
                              AND LOWER(COALESCE(p.status, 'active')) = 'active'
-                             AND p.payment_type IN ('purchase', 'general_payment')
+                             AND p.payment_type IN ('purchase', 'general_payment', 'discount')
                          ), 0)
                        - COALESCE((
                            SELECT SUM(COALESCE(p.amount_base, p.amount * COALESCE(NULLIF(p.exchange_rate, 0), 1), 0))

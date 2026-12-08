@@ -73,7 +73,15 @@ type CustomerPayment = {
   id: number;
   party_type?: "customer" | "supplier" | null;
   party_id?: number | null;
-  payment_type?: "sale" | "purchase";
+  payment_type?:
+    | "sale"
+    | "purchase"
+    | "general_receipt"
+    | "general_payment"
+    | "discount"
+    | "sale_reversal"
+    | "purchase_reversal"
+    | string;
   invoice_id?: number | null;
   cashbox_id?: number | null;
   cashbox_name?: string | null;
@@ -197,6 +205,9 @@ function getPaymentMethodLabel(
 
     case "credit":
       return "آجل";
+
+    case "discount":
+      return "خصم";
 
     case "":
     case null:
@@ -913,7 +924,9 @@ export default function CustomerDetailsPage() {
                             ? payment.reference_number
                             : payment.invoice_id
                               ? `فاتورة رقم ${payment.invoice_id}`
-                              : "—"}
+                              : payment.payment_type === "discount"
+                                ? "خصم على الرصيد"
+                                : "—"}
                         </td>
 
                         <td className="px-4 py-3">

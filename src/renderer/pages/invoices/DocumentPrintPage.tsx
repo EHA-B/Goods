@@ -1122,7 +1122,9 @@ function Payment({
                   ? "سند قبض عام"
                   : d.payment_type === "general_payment"
                     ? "سند دفع عام"
-                    : d.payment_type === "sale_reversal"
+                    : d.payment_type === "discount"
+                      ? "خصم على الرصيد"
+                      : d.payment_type === "sale_reversal"
                       ? "إيصال عكس دفعة بيع"
                       : d.payment_type === "purchase_reversal"
                         ? "إيصال عكس دفعة شراء"
@@ -1204,7 +1206,9 @@ function Payment({
         البيان:{" "}
         {d.notes ||
           d.reference_number ||
-          "دفعة مرتبطة بفاتورة"}
+          (d.payment_type === "discount"
+            ? "خصم على الحساب"
+            : "دفعة مرتبطة بفاتورة")}
       </p>
     </>
   );
@@ -1528,7 +1532,8 @@ function Statement({
               const isReceived =
                 payment.payment_type === "sale" ||
                 payment.payment_type === "general_receipt" ||
-                payment.payment_type === "purchase_reversal";
+                payment.payment_type === "purchase_reversal" ||
+                (payment.payment_type === "discount" && kind === "customer");
               const formattedAmount = money(
                 payment.amount,
                 payment.currency || "SYP",
@@ -1565,7 +1570,9 @@ function Statement({
                           ? "سند قبض"
                           : payment.payment_type === "general_payment"
                             ? "سند دفع / سحب"
-                            : payment.payment_type === "sale_reversal"
+                            : payment.payment_type === "discount"
+                              ? "خصم على الرصيد"
+                              : payment.payment_type === "sale_reversal"
                               ? "عكس دفعة بيع"
                               : payment.payment_type === "purchase_reversal"
                                 ? "عكس دفعة شراء"

@@ -2196,6 +2196,19 @@ ipcMain.handle('api:payment:recordGeneralPayment', async (_event, input) => {
 });
 
 /**
+ * Endpoint: api:payment:recordDiscount
+ * Description: Subtracts a discount from a customer/supplier balance without affecting any cashbox.
+ */
+ipcMain.handle('api:payment:recordDiscount', async (_event, input) => {
+  try {
+    const result = await paymentController.recordDiscount(input);
+    return success(result);
+  } catch (e) {
+    return failure(e.code || 'UNKNOWN_ERROR', e.message || 'Unknown error', e.details);
+  }
+});
+
+/**
  * Endpoint: api:payment:updatePayment
  * Description: Modifies a payment's amount and/or notes, marks it as "معدلة", and saves the update archive.
  */

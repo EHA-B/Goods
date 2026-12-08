@@ -10,6 +10,7 @@ import {
   FilterX,
   History,
   Pencil,
+  Percent,
   Plus,
   RefreshCw,
   Search,
@@ -75,6 +76,7 @@ const PAYMENT_TYPE_LABELS: Record<
   purchase_reversal: "عكس دفعة مشتريات",
   general_receipt: "سند قبض عام",
   general_payment: "سند دفع عام",
+  discount: "خصم على الرصيد",
 };
 
 type DirectionFilter =
@@ -186,10 +188,18 @@ export default function PaymentsPage() {
                 "",
             );
 
+          const isDiscount =
+            paymentType === "discount";
+
           const isReceipt =
             paymentType === "sale" ||
             paymentType === "general_receipt" ||
             paymentType === "purchase_reversal";
+
+          const isCashPayment =
+            paymentType === "purchase" ||
+            paymentType === "general_payment" ||
+            paymentType === "sale_reversal";
 
           const itemCurrency =
             String(
@@ -261,7 +271,9 @@ export default function PaymentsPage() {
               isReceipt) ||
             (directionFilter ===
               "payment" &&
-              !isReceipt);
+              isCashPayment);
+
+          void isDiscount;
 
           const matchesCurrency =
             currencyFilter ===
@@ -360,6 +372,20 @@ export default function PaymentsPage() {
             </Button>
 
             <Button
+              variant="secondary"
+              startIcon={
+                <Percent size={16} />
+              }
+              onClick={() =>
+                navigate(
+                  "/payments/new?type=discount",
+                )
+              }
+            >
+              خصم على الرصيد
+            </Button>
+
+            <Button
               startIcon={
                 <Plus size={16} />
               }
@@ -444,6 +470,11 @@ export default function PaymentsPage() {
                     "general_payment",
                   label:
                     "سندات الدفع العامة",
+                },
+                {
+                  value: "discount",
+                  label:
+                    "الخصومات على الرصيد",
                 },
               ]}
             />
@@ -744,7 +775,19 @@ export default function PaymentsPage() {
                         </DataTableCell>
 
                         <DataTableCell>
-                          {isReceipt ? (
+                          {payment.payment_type === "discount" ? (
+                            <span
+                              dir="ltr"
+                              className="inline-flex items-center gap-1 font-semibold text-amber-700"
+                            >
+                              <Percent size={14} />
+
+                              {formatMoney(
+                                payment.amount,
+                                payment.currency,
+                              )}
+                            </span>
+                          ) : isReceipt ? (
                             <span
                               dir="ltr"
                               className="inline-flex items-center gap-1 font-semibold text-[var(--success)]"
@@ -796,7 +839,7 @@ export default function PaymentsPage() {
                         <DataTableCell>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {payment.status === "active" &&
-                              ["sale", "purchase", "general_receipt", "general_payment"].includes(
+                              ["sale", "purchase", "general_receipt", "general_payment", "discount"].includes(
                                 payment.payment_type,
                               ) && (
                                 <Button
@@ -859,14 +902,14 @@ export default function PaymentsPage() {
             setEditError("");
           }
         }}
-        onConfirm={async ({ amount, notes, password }) => {
+        onConfirm={async ({ amount, notes, payment_type, password }) => {
           if (!editingPayment) return;
           setEditLoading(true);
           setEditError("");
           try {
             await window.stockliteApi.payments.update(
               editingPayment.id,
-              { amount, notes },
+              { amount, notes, payment_type },
               password,
             );
             setEditingPayment(null);

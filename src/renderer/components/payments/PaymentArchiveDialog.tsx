@@ -7,6 +7,14 @@ const formatMoney = (value: number | undefined | null, currency = "SYP") => {
   return `${Number(value).toLocaleString("en-US", { maximumFractionDigits: 2 })} ${currency}`;
 };
 
+const PAYMENT_TYPE_LABELS: Record<string, string> = {
+  sale: "دفعة مبيعات",
+  purchase: "دفعة مشتريات",
+  general_receipt: "سند قبض عام",
+  general_payment: "سند دفع عام",
+  discount: "خصم على الرصيد",
+};
+
 export default function PaymentArchiveDialog({
   open,
   paymentId,
@@ -73,6 +81,9 @@ export default function PaymentArchiveDialog({
           <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
             {entries.map((entry, index) => {
               const cur = entry.new_data?.currency || entry.old_data?.currency || currency;
+              const oldType = entry.old_data?.payment_type;
+              const newType = entry.new_data?.payment_type;
+              const typeChanged = Boolean(oldType && newType && oldType !== newType);
               const oldAmount = entry.old_data?.amount;
               const newAmount = entry.new_data?.amount;
               const delta = entry.new_data?.delta_amount ?? 0;
@@ -94,6 +105,21 @@ export default function PaymentArchiveDialog({
                   </div>
 
                   <div className="mt-2.5 space-y-2">
+                    {typeChanged && oldType && newType && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)]/60 pb-2">
+                        <span className="text-xs font-bold text-[var(--text-muted)]">نوع السند</span>
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="text-[var(--text-muted)] line-through">
+                            {PAYMENT_TYPE_LABELS[oldType] ?? oldType}
+                          </span>
+                          <span>→</span>
+                          <strong className="text-[var(--text-primary)]">
+                            {PAYMENT_TYPE_LABELS[newType] ?? newType}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[var(--text-muted)]">المبلغ</span>
                       <div className="flex flex-wrap items-center gap-2" dir="ltr">

@@ -248,7 +248,7 @@ export default function CustomerDetailsPage() {
         id <= 0
       ) {
         setLoadError(
-          "معرّف العميل غير صالح.",
+          "معرّف الزبون غير صالح.",
         );
 
         setIsLoading(false);
@@ -352,7 +352,7 @@ export default function CustomerDetailsPage() {
         <LoadingSpinner size="lg" />
 
         <p className="text-sm font-medium">
-          جاري تحميل بيانات العميل...
+          جاري تحميل بيانات الزبون...
         </p>
       </div>
     );
@@ -364,10 +364,10 @@ export default function CustomerDetailsPage() {
         icon={
           <AlertCircle size={26} />
         }
-        title="تعذر تحميل العميل"
+        title="تعذر تحميل الزبون"
         description={
           loadError ||
-          "تعذر العثور على بيانات العميل المطلوبة."
+          "تعذر العثور على بيانات الزبون المطلوبة."
         }
         action={
           <div className="flex gap-2">
@@ -379,7 +379,7 @@ export default function CustomerDetailsPage() {
                 )
               }
             >
-              العودة إلى العملاء
+              العودة إلى الزبائن
             </Button>
 
             <Button
@@ -404,12 +404,12 @@ export default function CustomerDetailsPage() {
     <>
       <PageHeader
         title={customer.name}
-        description="بيانات العميل الأساسية وحالته ورصيده الحالي."
+        description="بيانات الزبون الأساسية وحالته ورصيده الحالي."
         actions={
           <div className="flex gap-2">
             <BackButton
               to={PATHS.CUSTOMERS}
-              label="العودة إلى العملاء"
+              label="العودة إلى الزبائن"
             />
 
             <Button
@@ -482,10 +482,10 @@ export default function CustomerDetailsPage() {
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {customer.balance >
                 0
-                  ? "مبلغ مستحق على العميل"
+                  ? "مبلغ مستحق على الزبون"
                   : customer.balance <
                       0
-                    ? "مبلغ مستحق للعميل"
+                    ? "مبلغ مستحق للزبون"
                     : "الحساب متوازن"}
               </p>
             </div>
@@ -516,9 +516,9 @@ export default function CustomerDetailsPage() {
 
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {customer.initialBalance > 0
-                  ? "رصيد افتتاحي على العميل (عليه)"
+                  ? "رصيد افتتاحي على الزبون (عليه)"
                   : customer.initialBalance < 0
-                    ? "رصيد افتتاحي للعميل (له)"
+                    ? "رصيد افتتاحي للزبون (له)"
                     : "لا يوجد رصيد افتتاحي"}
               </p>
             </div>
@@ -534,7 +534,7 @@ export default function CustomerDetailsPage() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs text-[var(--text-muted)]">
-                حالة العميل
+                حالة الزبون
               </p>
 
               <div className="mt-3">
@@ -561,7 +561,7 @@ export default function CustomerDetailsPage() {
       </div>
 
       <Card
-        header="بيانات العميل"
+        header="بيانات الزبون"
         description="معلومات التواصل والعنوان والملاحظات."
         className="mt-5"
       >
@@ -629,7 +629,7 @@ export default function CustomerDetailsPage() {
 
       <Card
         header="الحركات والدفعات"
-        description="فواتير البيع والدفعات المرتبطة بالعميل من قاعدة البيانات."
+        description="فواتير البيع والدفعات المرتبطة بالزبون من قاعدة البيانات."
         className="mt-5"
         padding={false}
       >
@@ -810,7 +810,7 @@ export default function CustomerDetailsPage() {
             ) : (
               <EmptyState
                 title="لا توجد فواتير بيع"
-                description="لم تُسجل فواتير بيع لهذا العميل بعد."
+                description="لم تُسجل فواتير بيع لهذا الزبون بعد."
               />
             ))}
 
@@ -959,7 +959,7 @@ export default function CustomerDetailsPage() {
             ) : (
               <EmptyState
                 title="لا توجد دفعات"
-                description="لم تُسجل دفعات مرتبطة بهذا العميل بعد."
+                description="لم تُسجل دفعات مرتبطة بهذا الزبون بعد."
               />
             ))}
         </div>

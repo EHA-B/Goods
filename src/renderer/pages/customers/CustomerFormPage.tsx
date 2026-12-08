@@ -43,14 +43,14 @@ export default function CustomerFormPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form.name.trim()) return setError("اسم العميل مطلوب.");
+    if (!form.name.trim()) return setError("اسم الزبون مطلوب.");
     const initialBalance = Number(form.initialBalance || 0);
     if (!Number.isFinite(initialBalance)) return setError("الرصيد الافتتاحي غير صالح.");
     const input: CustomerInput = { name: form.name, phone: form.phone, email: form.email, address: form.address, initialBalance, notes: form.notes, isActive: form.isActive };
     try {
       setIsSaving(true);
       const customer = isEditing && id ? await customersService.update(id, input) : await customersService.create(input);
-      notifySuccess(isEditing ? "تم تعديل بيانات العميل بنجاح" : "تمت إضافة العميل بنجاح");
+      notifySuccess(isEditing ? "تم تعديل بيانات الزبون بنجاح" : "تمت إضافة الزبون بنجاح");
       navigate(`/customers/${customer.id}`);
     } catch (saveError) {
       const message = getCustomerErrorMessage(saveError);
@@ -59,17 +59,17 @@ export default function CustomerFormPage() {
     } finally { setIsSaving(false); }
   }
 
-  if (isLoading) return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-[var(--text-muted)]"><LoadingSpinner size="lg" /><p className="text-sm font-medium">جاري تحميل بيانات العميل...</p></div>;
+  if (isLoading) return <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-[var(--text-muted)]"><LoadingSpinner size="lg" /><p className="text-sm font-medium">جاري تحميل بيانات الزبون...</p></div>;
 
   return <form onSubmit={submit} className="space-y-6">
-    <PageHeader title={isEditing ? "تعديل بيانات العميل" : "إضافة عميل جديد"} description="أدخل بيانات العميل الأساسية ومعلومات الحساب." actions={<BackButton to={PATHS.CUSTOMERS} label="العودة إلى العملاء" />} />
-    <Card header="بيانات العميل" description="البيانات الأساسية ومعلومات التواصل والحساب.">
+    <PageHeader title={isEditing ? "تعديل بيانات الزبون" : "إضافة زبون جديد"} description="أدخل بيانات الزبون الأساسية ومعلومات الحساب." actions={<BackButton to={PATHS.CUSTOMERS} label="العودة إلى الزبائن" />} />
+    <Card header="بيانات الزبون" description="البيانات الأساسية ومعلومات التواصل والحساب.">
       <div className="grid gap-5 md:grid-cols-2">
-        <FormField label="اسم العميل" htmlFor="customer-name" required><Input id="customer-name" value={form.name} placeholder="الاسم الكامل للعميل" onChange={(e) => update("name", e.target.value)} /></FormField>
+        <FormField label="اسم الزبون" htmlFor="customer-name" required><Input id="customer-name" value={form.name} placeholder="الاسم الكامل للزبون" onChange={(e) => update("name", e.target.value)} /></FormField>
         <FormField label="رقم الهاتف" htmlFor="customer-phone"><Input id="customer-phone" dir="ltr" value={form.phone} placeholder="09xxxxxxxx" onChange={(e) => update("phone", e.target.value)} /></FormField>
         <FormField label="البريد الإلكتروني" htmlFor="customer-email"><Input id="customer-email" dir="ltr" type="email" value={form.email} placeholder="customer@example.com" onChange={(e) => update("email", e.target.value)} /></FormField>
         <FormField label="العنوان" htmlFor="customer-address"><Input id="customer-address" value={form.address} placeholder="المدينة، الحي، الشارع" onChange={(e) => update("address", e.target.value)} /></FormField>
-        <FormField label="الرصيد الافتتاحي" htmlFor="customer-balance" hint={isEditing ? "الموجب يعني أن على العميل مبلغًا، والسالب يعني أن له مبلغًا. تعديل الرصيد الافتتاحي يُحدّث الرصيد الحالي تلقائيًا بمقدار الفرق." : "الموجب يعني أن على العميل مبلغًا، والسالب يعني أن له مبلغًا."}><NumberInput id="customer-balance" value={form.initialBalance} suffix="ل.س" onChange={(e) => update("initialBalance", e.target.value)} /></FormField>
+        <FormField label="الرصيد الافتتاحي" htmlFor="customer-balance" hint={isEditing ? "الموجب يعني أن على الزبون مبلغًا، والسالب يعني أن له مبلغًا. تعديل الرصيد الافتتاحي يُحدّث الرصيد الحالي تلقائيًا بمقدار الفرق." : "الموجب يعني أن على الزبون مبلغًا، والسالب يعني أن له مبلغًا."}><NumberInput id="customer-balance" value={form.initialBalance} suffix="ل.س" onChange={(e) => update("initialBalance", e.target.value)} /></FormField>
         <div
           className={[
             "flex items-center justify-between self-end rounded-[var(--radius-sm)] border px-4 py-3 transition-colors",
@@ -80,7 +80,7 @@ export default function CustomerFormPage() {
         >
           <div>
             <p className="text-sm font-bold text-[var(--text-primary)]">
-              حالة العميل
+              حالة الزبون
             </p>
             <p
               className={[
@@ -97,13 +97,13 @@ export default function CustomerFormPage() {
           <Switch
             checked={form.isActive}
             onChange={(e) => update("isActive", e.target.checked)}
-            aria-label={form.isActive ? "تحويل العميل إلى دوّار" : "تحويل العميل إلى طبيعي"}
+            aria-label={form.isActive ? "تحويل الزبون إلى دوّار" : "تحويل الزبون إلى طبيعي"}
           />
         </div>
-        <div className="md:col-span-2"><FormField label="ملاحظات" htmlFor="customer-notes"><Textarea id="customer-notes" rows={5} value={form.notes} placeholder="ملاحظات عن العميل أو شروط التعامل..." onChange={(e) => update("notes", e.target.value)} /></FormField></div>
+        <div className="md:col-span-2"><FormField label="ملاحظات" htmlFor="customer-notes"><Textarea id="customer-notes" rows={5} value={form.notes} placeholder="ملاحظات عن الزبون أو شروط التعامل..." onChange={(e) => update("notes", e.target.value)} /></FormField></div>
         {error && <p className="md:col-span-2 rounded-[var(--radius-sm)] bg-[var(--danger-subtle)] px-3 py-2 text-sm font-medium text-[var(--danger)]">{error}</p>}
       </div>
     </Card>
-    <div className="sticky bottom-0 z-10 flex justify-end gap-3 border-t border-[var(--border)] bg-[var(--background)] py-4"><Button variant="secondary" disabled={isSaving} onClick={() => navigate(PATHS.CUSTOMERS)}>إلغاء</Button><Button type="submit" isLoading={isSaving} loadingText="جاري الحفظ..." startIcon={<Save size={17} />}>حفظ العميل</Button></div>
+    <div className="sticky bottom-0 z-10 flex justify-end gap-3 border-t border-[var(--border)] bg-[var(--background)] py-4"><Button variant="secondary" disabled={isSaving} onClick={() => navigate(PATHS.CUSTOMERS)}>إلغاء</Button><Button type="submit" isLoading={isSaving} loadingText="جاري الحفظ..." startIcon={<Save size={17} />}>حفظ الزبون</Button></div>
   </form>;
 }

@@ -1508,7 +1508,7 @@ function resolveSumatraPdfPath() {
   return undefined;
 }
 
-async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, deviceName, copies, scaleFactor, silent }) {
+async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, deviceName, copies, scaleFactor, silent, landscape = false }) {
   if (process.platform !== 'win32') return null;
 
   let tempPdfPath = null;
@@ -1520,7 +1520,7 @@ async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, de
     const pdfBuffer = await webContents.printToPDF({
       printBackground: true,
       pageSize: normalizedSize,
-      landscape: false,
+      landscape,
       scale,
       margins: { top: 0, bottom: 0, left: 0, right: 0 },
       preferCSSPageSize: true,
@@ -1535,7 +1535,7 @@ async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, de
     const sumatraPdfPath = resolveSumatraPdfPath();
     const printOpts = {
       paperSize: normalizedSize,
-      orientation: 'portrait',
+      orientation: landscape ? 'landscape' : 'portrait',
       scale: 'fit',
       copies,
       silent: Boolean(silent),
@@ -1567,6 +1567,7 @@ async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, de
 async function printWebContentsWithPreferredPrinter(webContents, options = {}) {
   const normalizedSize = String(options?.pageSize || 'A4').toUpperCase() === 'A5' ? 'A5' : 'A4';
   const pageSize = getElectronPageSizeMicrons(normalizedSize);
+  const landscape = normalizedSize === 'A5' && options?.landscape === true;
   const copies = Math.max(1, Math.min(99, Math.round(Number(options?.copies) || 1)));
   const scaleFactor = Math.max(50, Math.min(200, Math.round(Number(options?.scaleFactor) || 100)));
   const silent = options?.silent !== undefined ? Boolean(options.silent) : true;
@@ -1590,6 +1591,7 @@ async function printWebContentsWithPreferredPrinter(webContents, options = {}) {
     // the exported PDF identically across all devices and printer drivers.
     const pdfOutcome = await printWebContentsViaPdfOnWindows(webContents, {
       normalizedSize,
+      landscape,
       deviceName,
       copies,
       scaleFactor,
@@ -1604,7 +1606,7 @@ async function printWebContentsWithPreferredPrinter(webContents, options = {}) {
         const printOptions = {
           silent: Boolean(useSilent),
           printBackground: true,
-          landscape: false,
+          landscape,
           pageSize,
           copies,
           scaleFactor,
@@ -2680,6 +2682,7 @@ ipcMain.handle('api:system:printCurrentPage', async (event, input = {}) => {
 
     const outcome = await printWebContentsWithPreferredPrinter(window.webContents, {
       pageSize: normalizedSize,
+      landscape: input?.landscape === true,
       deviceName: input?.deviceName || DEFAULT_PRINTER_NAME,
       copies: input?.copies,
       scaleFactor: input?.scaleFactor,
@@ -2720,7 +2723,7 @@ ipcMain.handle('api:system:saveCurrentPageAsPdf', async (event, input = {}) => {
     const pdf = await window.webContents.printToPDF({
       printBackground: true,
       pageSize,
-      landscape: false,
+      landscape: pageSize === 'A5' && input?.landscape === true,
       scale,
       margins: { top: 0, bottom: 0, left: 0, right: 0 },
       preferCSSPageSize: true,

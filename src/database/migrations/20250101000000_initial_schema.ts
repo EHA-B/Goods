@@ -2,7 +2,7 @@ import { Knex } from 'knex';
 
 export async function up(knex: Knex): Promise<void> {
   // =============================================
-  // 1. جدول العملاء (Customers)
+  // 1. جدول الزبائن (Customers)
   // =============================================
   await knex.schema.createTable('customers', (table) => {
     table.increments('id').primary();

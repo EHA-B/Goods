@@ -79,7 +79,7 @@ export default function SalesPage() {
     <SalesSummaryCards {...(loading ? emptyTotals : totals)} />
     <Card padding={false} className="mt-5" header="فواتير المبيعات" description="البيانات محملة مباشرة من الباك مع بحث وفلترة وتقسيم صفحات.">
       <div className="grid gap-3 border-b border-[var(--border)] p-4 md:grid-cols-[1fr_220px_auto]">
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث برقم الفاتورة أو اسم العميل" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث برقم الفاتورة أو اسم الزبون" />
         <Select value={status} onChange={(e) => setStatus(e.target.value)} options={[{ value: "", label: "كل الحالات" }, { value: "draft", label: "مسودة" }, { value: "confirmed", label: "مؤكدة" }, { value: "partially_paid", label: "مدفوعة جزئيًا" }, { value: "paid", label: "مدفوعة" }, { value: "cancelled", label: "ملغاة" }]} />
         <Button variant="secondary" onClick={() => { setQuery(""); setStatus(""); }}>مسح الفلاتر</Button>
       </div>

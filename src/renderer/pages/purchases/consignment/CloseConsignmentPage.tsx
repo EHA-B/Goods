@@ -35,6 +35,8 @@ type ItemDraft = {
   product_unit: string;
   received_quantity: number;
   estimated_unit_price: number;
+  count: string;
+  gross_weight: string;
   sold_quantity: string;
   sales_amount: string;
 };
@@ -60,6 +62,7 @@ export default function CloseConsignmentPage() {
   const [emptyingCost, setEmptyingCost] = useState("0");
   const [emptyingCostBearer, setEmptyingCostBearer] = useState<"company" | "supplier">("company");
   const [notes, setNotes] = useState("");
+  const [cageCount, setCageCount] = useState("");
   const [preview, setPreview] =
     useState<ConsignmentClosingPreview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -97,6 +100,8 @@ export default function CloseConsignmentPage() {
             product_unit: item.product_unit ?? "",
             received_quantity: Number(item.received_quantity || 0),
             estimated_unit_price: Number(item.estimated_unit_price || 0),
+            count: "",
+            gross_weight: item.stock_weight ? String(item.stock_weight) : "",
             sold_quantity: String(item.received_quantity || 0),
             sales_amount: estTotal > 0 ? String(estTotal) : "0",
           };
@@ -177,6 +182,14 @@ export default function CloseConsignmentPage() {
 
   const input = useMemo<CloseConsignmentInput>(
     () => ({
+      print_details: {
+        cage_count: cageCount === "" ? null : Number(cageCount),
+        items: itemDrafts.map(row => ({
+          purchase_invoice_item_id: row.purchase_invoice_item_id,
+          count: row.count === "" ? null : Number(row.count),
+          gross_weight: row.gross_weight === "" ? null : Number(row.gross_weight),
+        })),
+      },
       commission_percentage: Number(commission),
       cashbox_id: Number(cashboxId),
       settlement_date: date,
@@ -192,6 +205,8 @@ export default function CloseConsignmentPage() {
     }),
     [
       commission,
+      cageCount,
+      itemDrafts,
       cashboxId,
       date,
       inputMode,
@@ -289,7 +304,7 @@ export default function CloseConsignmentPage() {
     <>
       <PageHeader
         title="إغلاق وتسوية فاتورة الأمانة (يدوي)"
-        description="أدخل الكمية المباعة وإجمالي المبيعات ونسبة العمولة، وسيتم احتساب عمولتك وسحب حصة المورد من الصندوق دون أي تعديل على المخزون."
+        description="أدخل الكمية المباعة وإجمالي المبيعات ونسبة المعلوم، وسيتم احتساب عمولتك وسحب حصة المورد من الصندوق دون أي تعديل على المخزون."
         actions={
           <BackButton to={`/purchases/${id}/consignment`} />
         }
@@ -398,7 +413,13 @@ export default function CloseConsignmentPage() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <FormField label="الكمية المباعة" required>
+                      <FormField label="العدد">
+                        <Input type="number" min="0" step="1" value={row.count} onChange={e => updateItemDraft(index, { count: e.target.value })} />
+                      </FormField>
+                      <FormField label="القائم">
+                        <Input type="number" min="0" step="any" value={row.gross_weight} onChange={e => updateItemDraft(index, { gross_weight: e.target.value })} />
+                      </FormField>
+                      <FormField label="الصافي (الكمية المباعة)" required>
                         <Input
                           type="number"
                           min="0"
@@ -410,7 +431,11 @@ export default function CloseConsignmentPage() {
                         />
                       </FormField>
 
-                      <FormField label={`إجمالي المبيع (${summary.invoice.currency})`} required>
+                      <FormField label={`السعر (${summary.invoice.currency})`} hint="يُحسب من الصافي والقيمة، ويمكن إدخال السعر لحساب القيمة.">
+                        <Input type="number" min="0" step="any" value={Number(row.sold_quantity) > 0 ? String(Math.round(Number(row.sales_amount || 0) / Number(row.sold_quantity) * 1000000) / 1000000) : ""}
+                          onChange={e => updateItemDraft(index, {sales_amount: String(Math.round((Number(e.target.value) || 0) * (Number(row.sold_quantity) || 0) * 100) / 100)})} />
+                      </FormField>
+                      <FormField label={`القيمة (${summary.invoice.currency})`} required>
                         <Input
                           type="number"
                           min="0"
@@ -462,6 +487,17 @@ export default function CloseConsignmentPage() {
             )}
           </Card>
 
+          <Card header="بيانات إضافية للفاتورة">
+            <FormField label="عدد الأقفاص">
+              <Input type="number" min="0" step="1" value={cageCount} onChange={e => setCageCount(e.target.value)} />
+            </FormField>
+            {inputMode === "overall" && itemDrafts.map((row, index) => (
+              <div key={index} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <FormField label={`العدد — ${row.product_name}`}><Input type="number" min="0" step="1" value={row.count} onChange={e => updateItemDraft(index, {count:e.target.value})} /></FormField>
+                <FormField label={`القائم — ${row.product_name}`}><Input type="number" min="0" step="any" value={row.gross_weight} onChange={e => updateItemDraft(index, {gross_weight:e.target.value})} /></FormField>
+              </div>
+            ))}
+          </Card>
           <Card
             header="أجور النقل والعتالة"
             description="حدد قيمة أجور النقل والعتالة والجهة التي تتحملها؛ على المورد تُخصم من حصته، وعلينا تُسجّل كمصروف دون خصم من حصة المورد."
@@ -495,7 +531,7 @@ export default function CloseConsignmentPage() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label={`أجور العتالة (${summary.invoice.currency})`}>
+                <FormField label={`أجرة العتالة (${summary.invoice.currency})`}>
                   <Input
                     id="consignmentEmptyingCost"
                     type="number"
@@ -523,9 +559,9 @@ export default function CloseConsignmentPage() {
             </div>
           </Card>
 
-          <Card header="بيانات العمولة والصندوق">
+          <Card header="بيانات المعلوم والصندوق">
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="نسبة العمولة (لنا)" required>
+              <FormField label="نسبة المعلوم (لنا)" required>
                 <Input
                   type="number"
                   min="0"

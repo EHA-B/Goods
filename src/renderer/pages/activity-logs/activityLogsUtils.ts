@@ -8,7 +8,7 @@ export const actionLabels: Record<string,string> = {
   backup_created:"إنشاء نسخة احتياطية", backup_restored:"استعادة نسخة احتياطية",
 };
 export const moduleLabels: Record<string,string> = {
-  sale_invoices:"المبيعات", purchase_invoices:"المشتريات", payments:"الدفعات", products:"المنتجات", customers:"العملاء", suppliers:"الموردون",
+  sale_invoices:"المبيعات", purchase_invoices:"المشتريات", payments:"الدفعات", products:"المنتجات", customers:"الزبائن", suppliers:"الموردون",
   cashboxes:"الصناديق", cashbox_transactions:"حركات الصناديق", transactions:"المعاملات المالية", transaction_categories:"تصنيفات المعاملات",
   stock_batches:"دفعات المخزون", stock_adjustments:"تسويات المخزون", settings:"الإعدادات", users:"المصادقة", backups:"النسخ الاحتياطي",
   consignment_settlements:"الأمانة",
@@ -18,7 +18,7 @@ export function severityLabel(value:ActivityLogSeverity){ return value === "crit
 export const activityFieldLabels: Record<string, string> = {
   id: "المعرّف", invoice: "بيانات الفاتورة", items: "الأصناف", batches: "دفعات المخزون",
   invoice_number: "رقم الفاتورة", invoice_date: "تاريخ الفاتورة", invoice_type: "نوع الفاتورة",
-  customer_id: "العميل", supplier_id: "المورد", product_id: "المنتج", stock_batch_id: "دفعة المخزون",
+  customer_id: "الزبون", supplier_id: "المورد", product_id: "المنتج", stock_batch_id: "دفعة المخزون",
   sale_type_id: "نوع البيع", cashbox_id: "الصندوق", category_id: "الفئة", worker_id: "العامل / الجهة",
   subtotal: "المجموع الفرعي", discount: "الخصم", discount_amount: "قيمة الخصم", tax: "الضريبة",
   transport_cost: "تكلفة النقل", transport_cost_bearer: "حساب تكلفة النقل", emptying_cost: "تكلفة العتالة", emptying_cost_bearer: "حساب تكلفة العتالة", total: "الإجمالي",
@@ -52,7 +52,7 @@ const valueLabels: Record<string, string> = {
   active: "فعال", cancelled: "ملغاة", confirmed: "مؤكدة", paid: "مدفوعة", partially_paid: "مدفوعة جزئيًا",
   draft: "مسودة", settled: "تمت التسوية", pending: "بانتظار التسوية", reversed: "معكوسة",
   standard: "عادية", consignment: "أمانة", income: "إيراد", expense: "مصروف", in: "دخول", out: "خروج",
-  sale: "مبيعات", purchase: "مشتريات", sale_reversal: "عكس دفعة مبيعات", purchase_reversal: "عكس دفعة مشتريات", general_receipt: "سند قبض عام", general_payment: "سند دفع عام", discount: "خصم على الرصيد", customer: "عميل", supplier: "مورد", company: "علينا", SYP: "ل.س", USD: "دولار",
+  sale: "مبيعات", purchase: "مشتريات", sale_reversal: "عكس دفعة مبيعات", purchase_reversal: "عكس دفعة مشتريات", general_receipt: "سند قبض عام", general_payment: "سند دفع عام", discount: "خصم على الرصيد", customer: "زبون", supplier: "مورد", company: "علينا", SYP: "ل.س", USD: "دولار",
 };
 export function stringifyValue(value:unknown){
   if(value===null||value===undefined||value==="") return "—";

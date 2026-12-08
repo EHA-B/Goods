@@ -196,7 +196,7 @@ export default function CustomersPage() {
       );
 
       notifySuccess(
-        "تم حذف العميل بنجاح",
+        "تم حذف الزبون بنجاح",
       );
 
       setCustomerToDelete(
@@ -210,9 +210,9 @@ export default function CustomersPage() {
        */
       notifyError(error, {
         title:
-          "تعذر حذف العميل",
+          "تعذر حذف الزبون",
         fallback:
-          "لا يمكن حذف العميل. تحقق من وجود فواتير أو دفعات مرتبطة به.",
+          "لا يمكن حذف الزبون. تحقق من وجود فواتير أو دفعات مرتبطة به.",
       });
     } finally {
       setIsDeleting(false);
@@ -222,8 +222,8 @@ export default function CustomersPage() {
   return (
     <>
       <PageHeader
-        title="العملاء"
-        description="إدارة بيانات العملاء وأرصدة حساباتهم داخل النظام."
+        title="الزبائن"
+        description="إدارة بيانات الزبائن وأرصدة حساباتهم داخل النظام."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -237,7 +237,7 @@ export default function CustomersPage() {
                 )
               }
             >
-              سجل أرصدة العملاء (طباعة / PDF)
+              سجل أرصدة الزبائن (طباعة / PDF)
             </Button>
 
             <Button
@@ -250,7 +250,7 @@ export default function CustomersPage() {
                 )
               }
             >
-              إضافة عميل
+              إضافة زبون
             </Button>
           </div>
         }
@@ -289,7 +289,7 @@ export default function CustomersPage() {
             />
 
             <p className="text-sm font-medium">
-              جاري تحميل العملاء...
+              جاري تحميل الزبائن...
             </p>
           </div>
         ) : loadError ? (
@@ -299,7 +299,7 @@ export default function CustomersPage() {
                 size={26}
               />
             }
-            title="تعذر تحميل العملاء"
+            title="تعذر تحميل الزبائن"
             description={
               loadError
             }
@@ -346,7 +346,7 @@ export default function CustomersPage() {
             <TableFooter
               visibleCount={paginatedItems.length}
               totalCount={filtered.length}
-              entityName="عميل"
+              entityName="زبون"
               page={page}
               totalPages={totalPages}
               pageSize={RECORDS_PAGE_SIZE}
@@ -359,8 +359,8 @@ export default function CustomersPage() {
             icon={
               <Users size={26} />
             }
-            title="لا يوجد عملاء"
-            description="ابدأ بإضافة أول عميل لاستخدامه في فواتير البيع."
+            title="لا يوجد زبائن"
+            description="ابدأ بإضافة أول زبون لاستخدامه في فواتير البيع."
             action={
               <Button
                 startIcon={
@@ -374,7 +374,7 @@ export default function CustomersPage() {
                   )
                 }
               >
-                إضافة أول عميل
+                إضافة أول زبون
               </Button>
             }
           />
@@ -384,7 +384,7 @@ export default function CustomersPage() {
               <Users size={26} />
             }
             title="لا توجد نتائج مطابقة"
-            description="لم نعثر على عميل يطابق البحث أو حالة الحساب المحددة."
+            description="لم نعثر على زبون يطابق البحث أو حالة الحساب المحددة."
             action={
               <Button
                 variant="secondary"
@@ -392,7 +392,7 @@ export default function CustomersPage() {
                   clearFilters
                 }
               >
-                عرض جميع العملاء
+                عرض جميع الزبائن
               </Button>
             }
           />
@@ -403,14 +403,14 @@ export default function CustomersPage() {
         open={Boolean(
           customerToDelete,
         )}
-        title="حذف العميل"
+        title="حذف الزبون"
         message={
           customerToDelete
-            ? `هل أنت متأكد من حذف العميل «${customerToDelete.name}»؟ لا يمكن حذف العميل إذا كان مرتبطًا بفواتير أو مدفوعات.`
+            ? `هل أنت متأكد من حذف الزبون «${customerToDelete.name}»؟ لا يمكن حذف الزبون إذا كان مرتبطًا بفواتير أو مدفوعات.`
             : ""
         }
         loading={isDeleting}
-        confirmText="حذف العميل"
+        confirmText="حذف الزبون"
         onCancel={() => {
           if (!isDeleting) {
             setCustomerToDelete(

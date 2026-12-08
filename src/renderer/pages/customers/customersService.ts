@@ -40,7 +40,7 @@ type CustomerApiRow = {
 function getApi() {
   if (!window.stockliteApi?.customers) {
     throw new Error(
-      "واجهة العملاء غير متاحة. شغّل التطبيق داخل Electron وليس في المتصفح.",
+      "واجهة الزبائن غير متاحة. شغّل التطبيق داخل Electron وليس في المتصفح.",
     );
   }
   return window.stockliteApi.customers;
@@ -113,12 +113,12 @@ export function getCustomerErrorMessage(error: unknown) {
   const typedError = error as Error & { code?: string };
   switch (typedError?.code) {
     case "CUSTOMER_IN_USE":
-      return "لا يمكن حذف العميل لوجود فواتير أو مدفوعات مرتبطة به. يمكنك إيقافه بدلًا من ذلك.";
+      return "لا يمكن حذف الزبون لوجود فواتير أو مدفوعات مرتبطة به. يمكنك إيقافه بدلًا من ذلك.";
     case "NOT_FOUND":
-      return "العميل غير موجود أو تم حذفه.";
+      return "الزبون غير موجود أو تم حذفه.";
     case "VALIDATION_ERROR":
-      return typedError.message || "تحقق من بيانات العميل.";
+      return typedError.message || "تحقق من بيانات الزبون.";
     default:
-      return typedError?.message || "حدث خطأ غير متوقع أثناء معالجة العميل.";
+      return typedError?.message || "حدث خطأ غير متوقع أثناء معالجة الزبون.";
   }
 }

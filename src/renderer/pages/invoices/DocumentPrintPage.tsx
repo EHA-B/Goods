@@ -17,6 +17,7 @@ import PrintSettingsToolbar, {
 } from "../../components/invoices/PrintSettingsToolbar";
 import { getArabicErrorMessage } from "../../lib/errorNormalizer";
 import { notifyError, notifySuccess } from "../../lib/notifications";
+import { ReferenceHeader, Consignment, referenceNumber, type ConsignmentDocument } from "../../components/invoices/ReferencePrintContent";
 import { PATHS } from "../../routes/path";
 
 import {
@@ -89,39 +90,16 @@ type StatementParty = {
   initial_balance?: number | string | null;
 };
 
-type StatementInvoice = {
-  id: number;
-  invoice_number?: string | null;
-  invoice_date?: string | null;
-  total?: number | string | null;
-  paid_amount?: number | string | null;
-  remaining_amount?: number | string | null;
-  currency?: string | null;
-  status?: string | null;
+type StatementRow = {
+  key: string; date: string; reference: string; description: string;
+  delta: number; count?: number | null; gross?: number | null; net?: number | null;
+  price?: number | null; price_currency?: string;
 };
-
-type StatementPayment = {
-  id: number;
-  payment_type?: string | null;
-  payment_date?: string | null;
-  cashbox_name?: string | null;
-  amount?: number | string | null;
-  currency?: string | null;
-  balance_before?: number | string | null;
-  balance_after?: number | string | null;
-  status?: string | null;
-  notes?: string | null;
-};
-
 type StatementDocument = {
-  party: StatementParty;
-  balance?: number | string | null;
-  initial_balance?: number | string | null;
-  invoices: StatementInvoice[];
-  payments: StatementPayment[];
-  statement_type?: "customer" | "supplier" | string;
-  from_date?: string | null;
-  to_date?: string | null;
+  party: StatementParty; rows: StatementRow[];
+  opening: number; credit: number; debit: number; ending: number;
+  current: number; difference: number;
+  from_date?: string | null; to_date?: string | null;
 };
 
 type CashboxMovement = {
@@ -141,46 +119,6 @@ type CashboxDocument = {
     balance?: number | string | null;
   };
   movements: CashboxMovement[];
-};
-
-type ConsignmentSettlement = {
-  id?: number;
-  invoice_number?: string | null;
-  supplier_name?: string | null;
-  cashbox_name?: string | null;
-  settlement_date?: string | null;
-  status?: string | null;
-  currency?: string | null;
-  total_sales_amount?: number | string | null;
-  commission_amount?: number | string | null;
-  transport_cost?: number | string | null;
-  transport_cost_bearer?: "company" | "supplier" | null;
-  emptying_cost?: number | string | null;
-  emptying_cost_bearer?: "company" | "supplier" | null;
-  supplier_share?: number | string | null;
-  exchange_rate?: number | string | null;
-  remaining_stock_policy?: string | null;
-  returned_quantity?: number | string | null;
-  spoilage_quantity?: number | string | null;
-  carried_quantity?: number | string | null;
-  notes?: string | null;
-};
-
-type ConsignmentItem = {
-  id: number;
-  product_name?: string | null;
-  received_quantity?: number | string | null;
-  sold_quantity?: number | string | null;
-  remaining_quantity?: number | string | null;
-  resolved_quantity?: number | string | null;
-  sales_amount?: number | string | null;
-  resolution_policy?: string | null;
-  notes?: string | null;
-};
-
-type ConsignmentDocument = {
-  settlement: ConsignmentSettlement;
-  items: ConsignmentItem[];
 };
 
 type PartyBalancesDocument = {
@@ -262,27 +200,6 @@ function getReferenceTypeLabel(
   }
 }
 
-function getRemainingPolicyLabel(
-  policy?: string | null,
-) {
-  switch (policy) {
-    case "manual":
-      return "تسوية يدوية (دون تأثير على المخزون)";
-
-    case "return_to_supplier":
-      return "إعادة للمورد";
-
-    case "spoilage":
-      return "تالف";
-
-    case "carry_forward":
-      return "ترحيل للدورة القادمة";
-
-    default:
-      return policy ? "غير محددة" : "—";
-  }
-}
-
 export default function DocumentPrintPage({
   kind,
 }: {
@@ -354,6 +271,9 @@ export default function DocumentPrintPage({
   const isStatement =
     kind === "customer" ||
     kind === "supplier";
+
+  const landscapeA5 = isStatement || kind === "consignment";
+  const landscape = landscapeA5 && paperSize === "A5";
 
   const isBalancesSheet =
     kind === "customers_balances" ||
@@ -466,7 +386,7 @@ export default function DocumentPrintPage({
         transfer:
           "سند تحويل بين الصناديق",
         customer:
-          "كشف حساب عميل",
+          "كشف حساب زبون",
         supplier:
           "كشف حساب مورد",
         cashbox:
@@ -474,7 +394,7 @@ export default function DocumentPrintPage({
         consignment:
           "تسوية أمانة",
         customers_balances:
-          "سجل أرصدة حسابات العملاء",
+          "سجل أرصدة حسابات الزبائن",
         suppliers_balances:
           "سجل أرصدة حسابات الموردين",
       })[kind],
@@ -510,6 +430,7 @@ export default function DocumentPrintPage({
       if (window.stockliteApi?.system?.printCurrentPage) {
         const result = await window.stockliteApi.system.printCurrentPage({
           pageSize: paperSize,
+          landscape,
           deviceName: selectedPrinter || DEFAULT_PRINTER,
           copies,
           scaleFactor,
@@ -540,6 +461,7 @@ export default function DocumentPrintPage({
       await window.stockliteApi.system.saveCurrentPageAsPdf({
         fileName: `${title}${suffix}`,
         pageSize: paperSize,
+        landscape,
         scaleFactor,
       });
     } catch (err: unknown) {
@@ -557,9 +479,9 @@ export default function DocumentPrintPage({
         : undefined;
 
   return (
-    <div className="invoice-print-page space-y-5">
+    <div className={`invoice-print-page space-y-5${landscape ? " invoice-print-page--landscape" : ""}`}>
       <div className="no-print space-y-3">
-        <style>{`@page { size: ${paperSize === "A5" ? "148mm 210mm" : "210mm 297mm"}; margin: 0mm; }`}</style>
+        <style>{`@page { size: ${paperSize === "A5" ? (landscape ? "210mm 148mm" : "148mm 210mm") : "210mm 297mm"}; margin: 0mm; }`}</style>
         <PageHeader
           title={title}
           description="تحكم بإعدادات الطابعة والورق والهوامش مباشرة ثم اطبع المستند أو احفظه بصيغة PDF."
@@ -607,6 +529,7 @@ export default function DocumentPrintPage({
           printers={printers}
           selectedPrinter={selectedPrinter}
           paperSize={paperSize}
+          landscapeA5={landscapeA5}
           copies={copies}
           scaleFactor={scaleFactor}
           topMarginMm={topMarginMm}
@@ -719,7 +642,7 @@ export default function DocumentPrintPage({
 
               <label className="space-y-2 text-sm font-bold text-[var(--text-secondary)]">
                 <span>
-                  {kind === "customers_balances" ? "حالة العميل" : "حالة المورد"}
+                  {kind === "customers_balances" ? "حالة الزبون" : "حالة المورد"}
                 </span>
                 <Select
                   value={partyStateFilter}
@@ -749,7 +672,9 @@ export default function DocumentPrintPage({
         dir="rtl"
         style={sheetStyle}
       >
-        <header className="invoice-print-header">
+        {isStatement || kind === "consignment" ? (
+          <ReferenceHeader company={company} settlement={kind === "consignment" ? (data as ConsignmentDocument).settlement : undefined} />
+        ) : <header className="invoice-print-header">
           <div className="invoice-company-block">
             <div className="invoice-company-identity">
               {company.logo && (
@@ -810,7 +735,7 @@ export default function DocumentPrintPage({
               </bdi>
             </p>
           </div>
-        </header>
+        </header>}
 
         {kind === "payment" && (
           <Payment
@@ -875,7 +800,7 @@ export default function DocumentPrintPage({
           />
         )}
 
-        <footer className="invoice-print-footer">
+        {!isStatement && kind !== "consignment" && <footer className="invoice-print-footer">
           <div className="invoice-signatures">
             <div>
               <span>
@@ -903,7 +828,7 @@ export default function DocumentPrintPage({
             {company.invoiceFooter ||
               "تم إنشاء هذا المستند إلكترونيًا."}
           </p>
-        </footer>
+        </footer>}
       </article>
     </div>
   );
@@ -1058,13 +983,13 @@ function PartyBalancesSheet({
       <Meta
         items={[
           [
-            partyType === "customer" ? "إجمالي عدد العملاء" : "إجمالي عدد الموردين",
+            partyType === "customer" ? "إجمالي عدد الزبائن" : "إجمالي عدد الموردين",
             rows.length.toLocaleString("en-US"),
           ],
           ...(partyStateFilter !== "all"
             ? [
                 [
-                  partyType === "customer" ? "حالة العميل" : "حالة المورد",
+                  partyType === "customer" ? "حالة الزبون" : "حالة المورد",
                   partyStateFilter === "normal" ? "طبيعي" : "دوّار",
                 ] as [string, unknown],
               ]
@@ -1394,221 +1319,39 @@ function Transfer({
   );
 }
 
-function Statement({
-  d,
-  kind,
-}: {
-  d: StatementDocument;
-  kind: "customer" | "supplier";
-}) {
-  const periodLabel =
-    d.from_date && d.to_date
-      ? `من ${d.from_date} إلى ${d.to_date}`
-      : d.from_date
-        ? `من ${d.from_date}`
-        : d.to_date
-          ? `حتى ${d.to_date}`
-          : "كل الفترات";
+const balanceLabel = (value: number) => value > 0.005 ? "له" : value < -0.005 ? "عليه" : "متوازن";
 
-  const initialBalance = n(
-    d.initial_balance ?? d.party?.initial_balance ?? 0,
-  );
-  const currentBalance = n(d.balance);
-  const initialState = getPartyBalanceState(initialBalance, kind);
-  const currentState = getPartyBalanceState(currentBalance, kind);
-
-  return (
-    <>
-      <Meta
-        items={[
-          [
-            "الاسم",
-            d.party.name,
-          ],
-
-          [
-            "الرصيد الافتتاحي",
-            `${money(
-              Math.abs(initialBalance),
-              "SYP",
-            )} (${initialState.label})`,
-          ],
-
-          [
-            "الرصيد الحالي",
-            `${money(
-              Math.abs(currentBalance),
-              "SYP",
-            )} (${currentState.label})`,
-          ],
-
-          [
-            "الفترة الزمنية",
-            periodLabel,
-          ],
-        ]}
-      />
-
-      <h3 className="mt-7 mb-3 font-bold">
-        الفواتير
-      </h3>
-
-      <table className="invoice-items">
-        <thead>
-          <tr>
-            <th>الرقم</th>
-            <th>التاريخ</th>
-            <th>الإجمالي</th>
-            <th>المدفوع</th>
-            <th>المتبقي</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {d.invoices.map(
-            (invoice) => (
-              <tr key={invoice.id}>
-                <td>
-                  {invoice.invoice_number ||
-                    `#${invoice.id}`}
-                </td>
-
-                <td>
-                  {date(
-                    invoice.invoice_date,
-                  )}
-                </td>
-
-                <td>
-                  {money(
-                    invoice.total,
-                    invoice.currency ||
-                      "SYP",
-                  )}
-                </td>
-
-                <td>
-                  {money(
-                    invoice.paid_amount,
-                    invoice.currency ||
-                      "SYP",
-                  )}
-                </td>
-
-                <td>
-                  {money(
-                    invoice.remaining_amount,
-                    invoice.currency ||
-                      "SYP",
-                  )}
-                </td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
-
-      <h3 className="mt-7 mb-3 font-bold">
-        الدفعات والسندات
-      </h3>
-
-      <table className="invoice-items">
-        <thead>
-          <tr>
-            <th>الرقم</th>
-            <th>التاريخ</th>
-            <th>النوع</th>
-            <th>الصندوق</th>
-            <th>مبلغ مدفوع</th>
-            <th>مبلغ مقبوض</th>
-            <th>الرصيد بعد التسديد</th>
-            <th>البيان / ملاحظات</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {d.payments.map(
-            (payment) => {
-              const isReceived =
-                payment.payment_type === "sale" ||
-                payment.payment_type === "general_receipt" ||
-                payment.payment_type === "purchase_reversal" ||
-                (payment.payment_type === "discount" && kind === "customer");
-              const formattedAmount = money(
-                payment.amount,
-                payment.currency || "SYP",
-              );
-              const hasBalanceAfter =
-                payment.balance_after !== null &&
-                payment.balance_after !== undefined;
-              const balanceAfter = hasBalanceAfter
-                ? n(payment.balance_after)
-                : null;
-              const balanceAfterState =
-                balanceAfter !== null
-                  ? getPartyBalanceState(balanceAfter, kind)
-                  : null;
-
-              return (
-                <tr key={payment.id}>
-                  <td>
-                    {payment.id}
-                  </td>
-
-                  <td>
-                    {date(
-                      payment.payment_date,
-                    )}
-                  </td>
-
-                  <td>
-                    {payment.payment_type === "sale"
-                      ? "دفعة بيع"
-                      : payment.payment_type === "purchase"
-                        ? "دفعة شراء"
-                        : payment.payment_type === "general_receipt"
-                          ? "سند قبض"
-                          : payment.payment_type === "general_payment"
-                            ? "سند دفع / سحب"
-                            : payment.payment_type === "discount"
-                              ? "خصم على الرصيد"
-                              : payment.payment_type === "sale_reversal"
-                              ? "عكس دفعة بيع"
-                              : payment.payment_type === "purchase_reversal"
-                                ? "عكس دفعة شراء"
-                                : payment.payment_type || "—"}
-                  </td>
-
-                  <td>
-                    {payment.cashbox_name ||
-                      "—"}
-                  </td>
-
-                  <td>
-                    {!isReceived ? formattedAmount : "—"}
-                  </td>
-
-                  <td>
-                    {isReceived ? formattedAmount : "—"}
-                  </td>
-
-                  <td>
-                    {balanceAfter !== null && balanceAfterState
-                      ? `${money(Math.abs(balanceAfter), "SYP")} (${balanceAfterState.label})`
-                      : "—"}
-                  </td>
-
-                  <td>
-                    {payment.notes || "—"}
-                  </td>
-                </tr>
-              );
-            },
-          )}
-        </tbody>
-      </table>
-    </>
-  );
+function Statement({d}: {d: StatementDocument; kind: "customer" | "supplier"}) {
+  const rowMoney = (value: number) => value ? referenceNumber(value) : "";
+  const openingCredit = Math.max(0, d.opening);
+  const openingDebit = Math.max(0, -d.opening);
+  const creditTotal = d.credit + openingCredit;
+  const debitTotal = d.debit + openingDebit;
+  const periodNet = d.credit - d.debit;
+  return <section className="reference-document-body">
+    <h2 className="reference-statement-title">كشف {d.party.name} المحترم</h2>
+    {(d.from_date || d.to_date) && <div className="reference-period">{d.from_date ? `من ${d.from_date}` : ""} {d.to_date ? `إلى ${d.to_date}` : ""}</div>}
+    <table className="reference-table reference-statement-table">
+      <colgroup>{[13,13,19,7,9,10,10,10,9].map((w,i) => <col key={i} style={{width:`${w}%`}} />)}</colgroup>
+      <thead><tr>{["الدفعات", "المسحوبات", "المادة أو البيان", "العدد", "القائم", "الصافي", "السعر", "التاريخ"].map(h => <th key={h}>{h}</th>)}<th>ر. القيد<br/>ر. الفاتورة</th></tr></thead>
+      <tbody>
+        <tr><td>{rowMoney(openingCredit)}</td><td>{rowMoney(openingDebit)}</td><td colSpan={2} className="reference-description">رصيد بداية الكشف أو رصيد مدور</td><td/><td/><td/><td/><td/></tr>
+        {d.rows.map(row => <tr key={row.key}>
+          <td className="reference-money">{rowMoney(Math.max(0,row.delta))}</td><td className="reference-money">{rowMoney(Math.max(0,-row.delta))}</td>
+          <td className="reference-description">{row.description}</td><td>{referenceNumber(row.count)}</td><td>{referenceNumber(row.gross,2)}</td><td>{referenceNumber(row.net,2)}</td>
+          <td>{referenceNumber(row.price)}{row.price != null && row.price_currency && row.price_currency !== "SYP" ? ` ${row.price_currency}` : ""}</td>
+          <td><bdi>{row.date.replace(/-/g,"/")}</bdi></td><td><bdi>{row.reference}</bdi></td>
+        </tr>)}
+      </tbody>
+      <tfoot>
+        <tr className="reference-grand"><td>{referenceNumber(d.credit)}</td><td>{referenceNumber(d.debit)}</td>{Array.from({length:7},(_,i)=><td key={i}/>)}</tr>
+        <tr className="reference-statement-summary"><td colSpan={2} className="reference-summary-value">{referenceNumber(creditTotal)}</td><th rowSpan={2}>المجموع العام</th><td colSpan={6} className="reference-balance-line">رصيد الكشف {balanceLabel(periodNet)} <bdi>{referenceNumber(Math.abs(periodNet))}</bdi></td></tr>
+        <tr className="reference-statement-summary"><td colSpan={2} className="reference-summary-value">{referenceNumber(debitTotal)}</td><td colSpan={6} className="reference-balance-line">الرصيد النهائي {balanceLabel(d.ending)} <bdi className="reference-final-amount">{referenceNumber(Math.abs(d.ending))}</bdi></td></tr>
+      </tfoot>
+    </table>
+    <small>القيم المالية بالليرة السورية (ل.س).</small>
+    {Math.abs(d.difference) > 0.005 && <p className="reference-warning">تنبيه: يوجد فرق بين الحركات التاريخية والرصيد المسجل في النظام ({referenceNumber(Math.abs(d.difference))} ل.س). الرصيد المسجل حاليًا: {referenceNumber(Math.abs(d.current))} {balanceLabel(d.current)}. يرجى مراجعة الحركات.</p>}
+  </section>;
 }
 
 function Cashbox({
@@ -1712,287 +1455,3 @@ function Cashbox({
   );
 }
 
-function Consignment({
-  d,
-}: {
-  d: ConsignmentDocument;
-}) {
-  const settlement = d.settlement;
-
-  const currency =
-    settlement.currency || "SYP";
-
-  const returnedQuantity = n(
-    settlement.returned_quantity,
-  );
-
-  const spoilageQuantity = n(
-    settlement.spoilage_quantity,
-  );
-
-  const carriedQuantity = n(
-    settlement.carried_quantity,
-  );
-
-  const totalResolvedQuantity =
-    returnedQuantity +
-    spoilageQuantity +
-    carriedQuantity;
-
-  return (
-    <>
-      <Meta
-        items={[
-          [
-            "الفاتورة",
-            settlement.invoice_number,
-          ],
-
-          [
-            "المورد",
-            settlement.supplier_name,
-          ],
-
-          [
-            "التاريخ",
-            date(
-              settlement.settlement_date,
-            ),
-          ],
-        ]}
-      />
-
-      <table className="invoice-items mt-7">
-        <thead>
-          <tr>
-            <th>المنتج</th>
-            <th>المستلم</th>
-            <th>المباع</th>
-            {settlement.remaining_stock_policy !== "manual" && (
-              <>
-                <th>المتبقي عند التسوية</th>
-                <th>مصير المتبقي</th>
-                <th>الكمية المعالجة</th>
-              </>
-            )}
-            <th>قيمة المبيعات</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          {d.items.map(
-            (item) => (
-              <tr key={item.id}>
-                <td>
-                  {item.product_name ||
-                    "—"}
-                </td>
-
-                <td>
-                  {fmt(
-                    item.received_quantity,
-                  )}
-                </td>
-
-                <td>
-                  {fmt(
-                    item.sold_quantity,
-                  )}
-                </td>
-
-                {settlement.remaining_stock_policy !== "manual" && (
-                  <>
-                    <td>
-                      {fmt(
-                        item.remaining_quantity,
-                      )}
-                    </td>
-
-                    <td>
-                      {getRemainingPolicyLabel(
-                        item.resolution_policy,
-                      )}
-                    </td>
-
-                    <td>
-                      {fmt(
-                        item.resolved_quantity,
-                      )}
-                    </td>
-                  </>
-                )}
-
-                <td>
-                  {money(
-                    item.sales_amount,
-                    currency,
-                  )}
-                </td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
-
-      <section className="invoice-summary mt-6">
-        <div>
-          <span>
-            إجمالي المبيعات
-          </span>
-
-          <strong>
-            {money(
-              settlement.total_sales_amount,
-              currency,
-            )}
-          </strong>
-        </div>
-
-        <div>
-          <span>
-            العمولة
-          </span>
-
-          <strong>
-            {money(
-              settlement.commission_amount,
-              currency,
-            )}
-          </strong>
-        </div>
-
-        {n(settlement.transport_cost) > 0 && (
-          <div>
-            <span>
-              أجور النقل ({settlement.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})
-            </span>
-
-            <strong>
-              {settlement.transport_cost_bearer === "supplier" ? "− " : ""}
-              {money(
-                settlement.transport_cost,
-                currency,
-              )}
-            </strong>
-          </div>
-        )}
-
-        {n(settlement.emptying_cost) > 0 && (
-          <div>
-            <span>
-              أجور العتالة ({settlement.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})
-            </span>
-
-            <strong>
-              {settlement.emptying_cost_bearer === "supplier" ? "− " : ""}
-              {money(
-                settlement.emptying_cost,
-                currency,
-              )}
-            </strong>
-          </div>
-        )}
-
-        <div className="invoice-total">
-          <span>
-            حصة المورد
-          </span>
-
-          <strong>
-            {money(
-              settlement.supplier_share,
-              currency,
-            )}
-          </strong>
-        </div>
-
-        {currency !== "SYP" && (
-          <div>
-            <span>
-              القيمة الأساسية
-            </span>
-
-            <strong>
-              {money(
-                n(
-                  settlement.supplier_share,
-                ) *
-                  n(
-                    settlement.exchange_rate,
-                  ),
-                "SYP",
-              )}
-            </strong>
-          </div>
-        )}
-      </section>
-
-      {settlement.remaining_stock_policy !== "manual" && (
-      <section className="invoice-summary mt-6">
-        <div className="invoice-total">
-          <span>
-            معالجة المخزون المتبقي
-          </span>
-
-          <strong>
-            {fmt(
-              totalResolvedQuantity,
-            )}{" "}
-            وحدة
-          </strong>
-        </div>
-
-        <div>
-          <span>
-            المعاد للمورد
-          </span>
-
-          <strong>
-            {fmt(
-              returnedQuantity,
-            )}{" "}
-            وحدة
-          </strong>
-        </div>
-
-        <div>
-          <span>
-            التالف
-          </span>
-
-          <strong>
-            {fmt(
-              spoilageQuantity,
-            )}{" "}
-            وحدة
-          </strong>
-        </div>
-
-        {carriedQuantity > 0 && (
-          <div>
-            <span>
-              المرحّل
-            </span>
-
-            <strong>
-              {fmt(
-                carriedQuantity,
-              )}{" "}
-              وحدة
-            </strong>
-          </div>
-        )}
-      </section>
-      )}
-
-      {settlement.notes && (
-        <p className="mt-6 rounded-[var(--radius-md)] bg-[var(--surface-subtle)] p-4 text-sm leading-7">
-          <strong>
-            ملاحظات التسوية:
-          </strong>{" "}
-          {settlement.notes}
-        </p>
-      )}
-    </>
-  );
-}

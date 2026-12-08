@@ -84,7 +84,13 @@ export type ManualConsignmentItemInput = {
   sales_amount: number;
 };
 
+export type ConsignmentPrintDetails = {
+  cage_count: number | null;
+  items: { purchase_invoice_item_id: number | null; count: number | null; gross_weight: number | null }[];
+};
+
 export type CloseConsignmentInput = {
+  print_details?: ConsignmentPrintDetails;
   commission_percentage: number;
   cashbox_id: number;
   settlement_date: string;

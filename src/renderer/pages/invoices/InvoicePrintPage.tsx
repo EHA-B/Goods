@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { FileDown, LoaderCircle, Printer, RotateCcw } from "lucide-react";
 import { useParams } from "react-router-dom";
 import PrintableInvoice from "../../components/invoices/PrintableInvoice";
+import { ReferenceHeader, Consignment, openConsignmentDocument, type ConsignmentDocument } from "../../components/invoices/ReferencePrintContent";
 import { BackButton, Button, EmptyState, PageHeader } from "../../components/ui";
 import { purchasesService } from "../purchases/purchasesService";
 import { salesService } from "../sales/salesService";
@@ -38,6 +39,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
 
   const [saleDetails, setSaleDetails] = useState<SaleInvoiceDetails | null>(null);
   const [purchaseDetails, setPurchaseDetails] = useState<PurchaseInvoiceDetails | null>(null);
+  const [consignmentDocument, setConsignmentDocument] = useState<ConsignmentDocument | null>(null);
   const [isLoadingInvoice, setIsLoadingInvoice] = useState(true);
   const [error, setError] = useState("");
   const [isPrinting, setIsPrinting] = useState(false);
@@ -193,12 +195,23 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
     }
 
     async function loadInvoice() {
+      setIsLoadingInvoice(true);
+      setError("");
+      setSaleDetails(null);
+      setPurchaseDetails(null);
+      setConsignmentDocument(null);
       try {
         if (type === "sale" && saleId) {
           const details = await salesService.getDetails(Number(saleId));
           if (!cancelled) setSaleDetails(details);
         } else if (type === "purchase" && purchaseId) {
           const details = await purchasesService.getDetails(Number(purchaseId));
+          if (details.invoice.invoice_type === "consignment") {
+            const document = details.invoice.settlement_status === "settled"
+              ? await window.stockliteApi.printDocuments.consignment(Number(purchaseId)) as ConsignmentDocument
+              : openConsignmentDocument(details);
+            if (!cancelled) setConsignmentDocument(document);
+          } else if (!cancelled) setConsignmentDocument(null);
           if (!cancelled) setPurchaseDetails(details);
         }
       } catch (err: unknown) {
@@ -233,6 +246,8 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
     document.querySelector("main")?.scrollTo(0, 0);
   };
 
+  const landscape = paperSize === "A5";
+
   const print = async () => {
     try {
       setIsPrinting(true);
@@ -240,6 +255,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
       if (window.stockliteApi?.system?.printCurrentPage) {
         const result = await window.stockliteApi.system.printCurrentPage({
           pageSize: paperSize,
+          landscape,
           deviceName: selectedPrinter || DEFAULT_PRINTER,
           copies,
           scaleFactor,
@@ -266,6 +282,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
       await window.stockliteApi.system.saveCurrentPageAsPdf({
         fileName: `${type === "sale" ? "فاتورة مبيعات" : "فاتورة مشتريات"} ${number}`,
         pageSize: paperSize,
+        landscape,
         scaleFactor,
       });
     } catch (err: unknown) {
@@ -282,9 +299,9 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
   } as CSSProperties;
 
   return (
-    <div className="invoice-print-page">
+    <div className={`invoice-print-page${landscape ? " invoice-print-page--landscape" : ""}`}>
       <div className="no-print mb-5 space-y-3">
-        <style>{`@page { size: ${paperSize === "A5" ? "148mm 210mm" : "210mm 297mm"}; margin: 0mm; }`}</style>
+        <style>{`@page { size: ${paperSize === "A5" ? "210mm 148mm" : "210mm 297mm"}; margin: 0mm; }`}</style>
         <PageHeader
           title="معاينة الفاتورة"
           description="تحكم بإعدادات الطابعة والورق والهوامش مباشرة ثم اطبع الفاتورة بنقرة واحدة."
@@ -350,7 +367,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                 ].join(" ")}
               >
-                {size}
+                {size === "A5" ? "A5 (عرضي)" : size}
               </button>
             ))}
           </div>
@@ -435,10 +452,10 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
           paperSize={paperSize}
           style={sheetStyle}
           company={company}
-          title="فاتورة مبيعات"
+          title="فاتورة المبيعات"
           invoiceNumber={saleDetails.invoice.invoice_number}
           invoiceDate={saleDetails.invoice.invoice_date}
-          partyLabel="العميل"
+          partyLabel="الزبون"
           partyName={saleDetails.customer?.name ?? "بيع نقدي"}
           statusLabel={saleStatus[saleDetails.invoice.status] ?? saleDetails.invoice.status}
           edited={Boolean(saleDetails.invoice.is_edited)}
@@ -457,18 +474,24 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
           tax={saleDetails.invoice.tax}
           total={saleDetails.financial_summary.total_amount}
           paidAmount={saleDetails.financial_summary.paid_amount}
+          remainingAmount={saleDetails.financial_summary.remaining_amount}
           currency={saleDetails.invoice.currency}
           exchangeRate={saleDetails.invoice.exchange_rate}
           totalBase={saleDetails.financial_summary.total_base}
-          extraAmount={{ label: "العمولة", value: saleDetails.invoice.commission_amount }}
+          extraAmount={{ label: "المعلوم", value: saleDetails.invoice.commission_amount }}
           notes={saleDetails.invoice.notes || undefined}
         />
+      ) : purchaseDetails && consignmentDocument ? (
+        <article className={`invoice-print-sheet invoice-print-sheet--${paperSize.toLowerCase()} invoice-print-sheet--flow`} dir="rtl" style={sheetStyle}>
+          <ReferenceHeader company={company} settlement={consignmentDocument.settlement}/>
+          <Consignment d={consignmentDocument}/>
+        </article>
       ) : purchaseDetails ? (
         <PrintableInvoice
           paperSize={paperSize}
           style={sheetStyle}
           company={company}
-          title="فاتورة مشتريات"
+          title="فاتورة المشتريات"
           invoiceNumber={purchaseDetails.invoice.invoice_number}
           invoiceDate={purchaseDetails.invoice.invoice_date}
           partyLabel="المورد"
@@ -490,16 +513,17 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
           tax={purchaseDetails.invoice.tax}
           total={purchaseDetails.financial_summary.total_amount}
           paidAmount={purchaseDetails.financial_summary.paid_amount}
+          remainingAmount={purchaseDetails.financial_summary.remaining_amount}
           currency={purchaseDetails.invoice.currency}
           exchangeRate={purchaseDetails.invoice.exchange_rate}
           totalBase={purchaseDetails.financial_summary.total_base}
           extraAmounts={[
             {
-              label: `تكلفة النقل (${purchaseDetails.financial_summary.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
+              label: `حمولة (${purchaseDetails.financial_summary.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
               value: Number(purchaseDetails.financial_summary.transport_cost ?? 0) * (purchaseDetails.financial_summary.transport_cost_bearer === "supplier" ? -1 : 1),
             },
             {
-              label: `تكلفة العتالة (${purchaseDetails.financial_summary.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
+              label: `أجرة العتالة (${purchaseDetails.financial_summary.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
               value: Number(purchaseDetails.financial_summary.emptying_cost ?? 0) * (purchaseDetails.financial_summary.emptying_cost_bearer === "supplier" ? -1 : 1),
             },
           ]}

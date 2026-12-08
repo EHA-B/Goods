@@ -380,7 +380,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
 
   const createQuickCustomer = async () => {
     if (!quickCustomer.name.trim()) {
-      setQuickCustomerError("اسم العميل مطلوب.");
+      setQuickCustomerError("اسم الزبون مطلوب.");
       return;
     }
     try {
@@ -418,7 +418,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
       setQuickCustomerOpen(false);
     } catch (err) {
       const e = err as Error;
-      setQuickCustomerError(e.message || "حدث خطأ أثناء إضافة العميل.");
+      setQuickCustomerError(e.message || "حدث خطأ أثناء إضافة الزبون.");
     } finally {
       setQuickCustomerSaving(false);
     }
@@ -478,7 +478,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
     if (!customerId && effectivePaidAmount < total - 0.001) {
       const message = isEdit
         ? "لا يمكن حفظ البيع النقدي بهذا التعديل لأن إجمالي الفاتورة أصبح أكبر من المبلغ المدفوع فعليًا. عالج الدفعات المرتبطة أولًا أو أبقِ الإجمالي ضمن المبلغ المدفوع."
-        : "يجب تحديد عميل للبيع الآجل. البيع النقدي يتطلب دفع المبلغ كاملًا.";
+        : "يجب تحديد زبون للبيع الآجل. البيع النقدي يتطلب دفع المبلغ كاملًا.";
 
       setError(message);
       notifyValidation(message);
@@ -539,7 +539,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
     <>
       <PageHeader
         title={isEdit ? "تعديل فاتورة بيع" : currentTab ? `فاتورة ${formatInvoiceTabTitle(currentTab)}` : "فاتورة بيع جديدة"}
-        description={isEdit ? "تعديل محمي بكلمة مرور مع حفظ سجل كامل للتغييرات." : "أدخل بيانات العميل والأصناف والمبالغ؛ يتم الخصم مباشرة من المخزون الموحد."}
+        description={isEdit ? "تعديل محمي بكلمة مرور مع حفظ سجل كامل للتغييرات." : "أدخل بيانات الزبون والأصناف والمبالغ؛ يتم الخصم مباشرة من المخزون الموحد."}
         actions={<BackButton to={PATHS.SALES} />}
       />
       <div className="space-y-5 pb-24">
@@ -553,29 +553,29 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
         )}
         {isEdit && (
           <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-secondary)]">
-            الدفعات الموجودة لا تُعدّل من هنا. أي تغيير بالعملة أو العميل بعد وجود دفعات سيتم رفضه للحفاظ على السجل المالي.
+            الدفعات الموجودة لا تُعدّل من هنا. أي تغيير بالعملة أو الزبون بعد وجود دفعات سيتم رفضه للحفاظ على السجل المالي.
           </div>
         )}
         {error && <div className="rounded-[var(--radius-md)] border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700 whitespace-pre-line">{error}</div>}
-        <FormSection title="بيانات الفاتورة" description="العميل والتاريخ ورقم الفاتورة." icon={<ShoppingCart size={18} />}>
+        <FormSection title="بيانات الفاتورة" description="الزبون والتاريخ ورقم الفاتورة." icon={<ShoppingCart size={18} />}>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             <FormField label="رقم الفاتورة" htmlFor="invoiceNumber">
               <Input id="invoiceNumber" value={invoiceNumber} placeholder="يُنشأ تلقائيًا عند تركه فارغًا" onChange={(e) => setInvoiceNumber(e.target.value)} />
             </FormField>
-            <FormField label="تاريخ الفاتورة" htmlFor="invoiceDate" required>
+            <FormField label="تاريخ الإصدار" htmlFor="invoiceDate" required>
               <Input id="invoiceDate" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
             </FormField>
-            <FormField label="العميل" htmlFor="customer">
+            <FormField label="الزبون" htmlFor="customer">
               <div className="flex gap-2">
                 <div className="min-w-0 flex-1">
                   <SearchableSelect
                     id="customer"
                     value={String(customerId)}
-                    placeholder="بيع نقدي (بدون عميل)"
-                    searchPlaceholder="ابحث باسم العميل..."
-                    emptyMessage="لا يوجد عميل مطابق للبحث"
+                    placeholder="بيع نقدي (بدون زبون)"
+                    searchPlaceholder="ابحث باسم الزبون..."
+                    emptyMessage="لا يوجد زبون مطابق للبحث"
                     options={[
-                      { value: "0", label: "بيع نقدي (بدون عميل)" },
+                      { value: "0", label: "بيع نقدي (بدون زبون)" },
                       ...(lookups?.customers ?? []).map((c) => ({
                         value: String(c.id),
                         label: c.name,
@@ -592,7 +592,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                   startIcon={<Plus size={15} />}
                   onClick={openQuickCustomer}
                 >
-                  عميل جديد
+                  زبون جديد
                 </Button>
               </div>
             </FormField>
@@ -668,14 +668,14 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                     حذف الصنف
                   </Button>
                   <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-6">
-                    <FormField label="المنتج" required messageClassName="hidden">
+                    <FormField label="البضاعة" required messageClassName="hidden">
                       <SearchableSelect
                         value={String(item.product_id)}
-                        placeholder="اختر المنتج"
+                        placeholder="اختر البضاعة"
                         searchPlaceholder="ابحث باسم المنتج..."
                         emptyMessage="لا يوجد منتج مطابق للبحث"
                         options={[
-                          { value: "0", label: "اختر المنتج" },
+                          { value: "0", label: "اختر البضاعة" },
                           ...(lookups?.products ?? []).map((product) => {
                             const avail = getProductAvailableStock(product.id);
                             const reservedQty = reservedElsewhere.get(product.id) ?? 0;
@@ -704,7 +704,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                       />
                     </FormField>
 
-                    <FormField label="الكمية" required messageClassName="hidden">
+                    <FormField label="الصافي" required messageClassName="hidden">
                       <Input
                         type="number"
                         min="0.001"
@@ -726,7 +726,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                       })()}
                     </FormField>
 
-                    <FormField label="الوزن القائم" messageClassName="hidden">
+                    <FormField label="القائم" messageClassName="hidden">
                       <Input
                         type="number"
                         min="0"
@@ -737,7 +737,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                       />
                     </FormField>
 
-                    <FormField label="سعر البيع" required messageClassName="hidden">
+                    <FormField label="السعر" required messageClassName="hidden">
                       <Input
                         type="number"
                         min="0"
@@ -778,16 +778,16 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
           </div>
         </Card>
 
-        <Card padding={false} header="ملخص المنتجات" description="يتحدث تلقائيًا أثناء إدخال أو تعديل أصناف الفاتورة للمراجعة قبل الحفظ.">
+        <Card padding={false} header="ملخص البضاعة" description="يتحدث تلقائيًا أثناء إدخال أو تعديل أصناف الفاتورة للمراجعة قبل الحفظ.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm" dir="rtl">
               <thead className="bg-[var(--surface-subtle)] text-[var(--text-secondary)]">
                 <tr>
                   <th className="px-4 py-3 text-right">#</th>
-                  <th className="px-4 py-3 text-right">المنتج</th>
-                  <th className="px-4 py-3 text-right">الكمية</th>
-                  <th className="px-4 py-3 text-right">الوزن القائم</th>
-                  <th className="px-4 py-3 text-right">سعر البيع</th>
+                  <th className="px-4 py-3 text-right">البضاعة</th>
+                  <th className="px-4 py-3 text-right">الصافي</th>
+                  <th className="px-4 py-3 text-right">القائم</th>
+                  <th className="px-4 py-3 text-right">السعر</th>
                   <th className="px-4 py-3 text-right">إجمالي السطر</th>
                   <th className="px-4 py-3 text-right">ملاحظات</th>
                 </tr>
@@ -824,7 +824,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
               </tbody>
               <tfoot className="border-t-2 border-[var(--border-strong)] bg-[var(--surface-subtle)]">
                 <tr>
-                  <td colSpan={2} className="px-4 py-3 font-bold">الإجمالي</td>
+                  <td colSpan={2} className="px-4 py-3 font-bold">القيمة</td>
                   <td className="px-4 py-3 font-bold" dir="ltr">{money(items.reduce((sum, item) => sum + Number(item.quantity || 0), 0))}</td>
                   <td className="px-4 py-3 font-bold" dir="ltr">{money(items.reduce((sum, item) => sum + Number(item.stock_weight || 0), 0))}</td>
                   <td className="px-4 py-3">—</td>
@@ -928,7 +928,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
       {/* ── Quick Customer Dialog ─────────────────────────────────────── */}
       <Dialog
         open={quickCustomerOpen}
-        title="إضافة عميل جديد"
+        title="إضافة زبون جديد"
         onClose={() => !quickCustomerSaving && setQuickCustomerOpen(false)}
         footer={
           <>
@@ -941,17 +941,17 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
               startIcon={<Save size={16} />}
               onClick={() => void createQuickCustomer()}
             >
-              إضافة واختيار العميل
+              إضافة واختيار الزبون
             </Button>
           </>
         }
       >
         <div className="grid gap-4">
-          <FormField label="اسم العميل" required>
+          <FormField label="اسم الزبون" required>
             <Input
               autoFocus
               value={quickCustomer.name}
-              placeholder="اسم العميل..."
+              placeholder="اسم الزبون..."
               onChange={(e) => setQuickCustomer((c) => ({ ...c, name: e.target.value }))}
             />
           </FormField>

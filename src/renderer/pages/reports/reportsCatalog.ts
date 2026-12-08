@@ -17,7 +17,7 @@ export const reportsCatalog: ReportDefinition[] = [
     id: "sales-details",
     title: "تقرير المبيعات التفصيلي",
     description:
-      "تفاصيل فواتير البيع فاتورةً بفاتورة مع العميل والأصناف والدفعات والتكلفة والربح والحالة.",
+      "تفاصيل فواتير البيع فاتورةً بفاتورة مع الزبون والأصناف والدفعات والتكلفة والربح والحالة.",
     category: "sales",
     icon: ReceiptText,
     filters: [

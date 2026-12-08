@@ -420,7 +420,7 @@ class ReportController {
       columns: [
         { key: "invoice_number", label: "رقم الفاتورة", format: "text" },
         { key: "invoice_date", label: "التاريخ", format: "date" },
-        { key: "customer_name", label: "العميل", format: "text" },
+        { key: "customer_name", label: "الزبون", format: "text" },
         { key: "total", label: "الإجمالي", format: "currency" },
         { key: "paid_amount", label: "المدفوع", format: "currency" },
         { key: "remaining_amount", label: "المتبقي", format: "currency" },
@@ -838,7 +838,7 @@ class ReportController {
           })),
           summary: [
             {
-              label: "العميل",
+              label: "الزبون",
               value:
                 invoice.customer_name ||
                 "بيع نقدي",

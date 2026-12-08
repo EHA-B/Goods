@@ -89,7 +89,7 @@ export default function ConsignmentOverviewPage() {
           {(
             [
               ["المورد", summary.invoice.supplier_name],
-              ["تاريخ الفاتورة", summary.invoice.invoice_date],
+              ["تاريخ الإصدار", summary.invoice.invoice_date],
               ["العملة", summary.invoice.currency],
               [
                 "المدفوع مسبقاً",

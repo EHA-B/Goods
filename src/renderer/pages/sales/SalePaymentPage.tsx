@@ -106,7 +106,7 @@ export default function SalePaymentPage() {
         <div className="space-y-3 text-sm">
           {[
             ["رقم الفاتورة", invoice.invoice_number],
-            ["العميل", details.customer?.name ?? "بيع نقدي"],
+            ["الزبون", details.customer?.name ?? "بيع نقدي"],
             ["الإجمالي", `${details.financial_summary.total_amount.toLocaleString("en-US")} ${invoice.currency || "SYP"}`],
             ["المدفوع سابقًا", `${details.financial_summary.paid_amount.toLocaleString("en-US")} ${invoice.currency || "SYP"}`],
             ["المتبقي", `${remaining.toLocaleString("en-US")} ${invoice.currency || "SYP"}`],

@@ -11,8 +11,8 @@ export default function ConsignmentSettlementResult({ settlement }: { settlement
       ? [["الكمية المباعة", Number(settlement.sold_quantity || 0).toLocaleString("en-US")] as [string, string]]
       : []),
     ["إجمالي المبيعات", money(settlement.total_sales_amount, settlement.currency)],
-    ["نسبة العمولة", `${Number(settlement.commission_percentage || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`],
-    ["قيمة العمولة المحتفظ بها", money(settlement.commission_amount, settlement.currency)],
+    ["نسبة المعلوم", `${Number(settlement.commission_percentage || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`],
+    ["قيمة المعلوم المحتفظ بها", money(settlement.commission_amount, settlement.currency)],
     ...((settlement.transport_cost ?? 0) > 0
       ? [[
           `أجور النقل (${settlement.transport_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
@@ -21,7 +21,7 @@ export default function ConsignmentSettlementResult({ settlement }: { settlement
       : []),
     ...((settlement.emptying_cost ?? 0) > 0
       ? [[
-          `أجور العتالة (${settlement.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
+          `أجرة العتالة (${settlement.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`,
           `${settlement.emptying_cost_bearer === "supplier" ? "− " : ""}${money(settlement.emptying_cost!, settlement.currency)}`,
         ] as [string, string]]
       : []),

@@ -72,6 +72,7 @@ async function ensureConsignmentSettlementCostColumns(db) {
         ['transport_cost_bearer', "TEXT NOT NULL DEFAULT 'company'"],
         ['emptying_cost', 'REAL NOT NULL DEFAULT 0'],
         ['emptying_cost_bearer', "TEXT NOT NULL DEFAULT 'company'"],
+        ['print_details', 'TEXT'],
     ];
 
     for (const [columnName, definition] of additions) {
@@ -1575,6 +1576,29 @@ class PurchaseInvoiceController {
                 invoiceCurrency,
                 notes ?? null,
             ]);
+
+            // Optional document-only values; keep the accounting and stock amounts unchanged.
+            if (input.print_details) {
+                const readNumber = (value, integer = false) => {
+                    if (value === null || value === undefined || value === '') return null;
+                    const numeric = Number(value);
+                    if (!Number.isFinite(numeric) || numeric < 0 || (integer && !Number.isSafeInteger(numeric))) {
+                        throw { code: 'VALIDATION_ERROR', message: 'تحقق من العدد والقائم وعدد الأقفاص' };
+                    }
+                    return integer ? numeric : round3(numeric);
+                };
+                const details = input.print_details;
+                const printItems = Array.isArray(details.items) ? details.items : [];
+                const clean = {
+                    cage_count: readNumber(details.cage_count, true),
+                    items: resolvedItems.map(item => {
+                        const row = printItems.find(x => Number(x.purchase_invoice_item_id) === item.purchase_invoice_item_id);
+                        return { purchase_invoice_item_id: item.purchase_invoice_item_id,
+                            count: readNumber(row?.count, true), gross_weight: readNumber(row?.gross_weight) };
+                    }),
+                };
+                await dbRun(db, 'UPDATE consignment_settlements SET print_details = ? WHERE id = ?', [JSON.stringify(clean), settlementId]);
+            }
 
             // Record informational manual settlement item rows (zero touch on storage!)
             for (const item of resolvedItems) {

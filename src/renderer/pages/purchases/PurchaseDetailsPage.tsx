@@ -123,7 +123,7 @@ export default function PurchaseDetailsPage() {
           <DataTable>
             <DataTableHead>
               <DataTableRow>
-                {["المنتج", "الكمية", "الوزن القائم", invoice.invoice_type === "consignment" ? "سعر التسويق" : "سعر الشراء", "الإجمالي", "ملاحظات"].map((h) => <DataTableHeaderCell key={h}>{h}</DataTableHeaderCell>)}
+                {["البضاعة", "الصافي", "القائم", invoice.invoice_type === "consignment" ? "سعر التسويق" : "السعر", "القيمة", "ملاحظات"].map((h) => <DataTableHeaderCell key={h}>{h}</DataTableHeaderCell>)}
               </DataTableRow>
             </DataTableHead>
             <DataTableBody>
@@ -158,7 +158,7 @@ export default function PurchaseDetailsPage() {
               )}
               {(financial_summary.emptying_cost ?? 0) > 0 && (
                 <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-                  <div className="text-xs font-medium text-[var(--text-muted)]">تكلفة العتالة</div>
+                  <div className="text-xs font-medium text-[var(--text-muted)]">أجرة العتالة</div>
                   <div dir="ltr" className="mt-2 text-right text-lg font-extrabold tabular-nums text-[var(--text-primary)]">
                     {money(Number(financial_summary.emptying_cost ?? 0), invoice.currency)}
                   </div>
@@ -229,7 +229,7 @@ export default function PurchaseDetailsPage() {
               ["المجموع الفرعي", financial_summary.subtotal],
               financial_summary.discount_amount > 0 ? ["الخصم", -financial_summary.discount_amount] : null,
               (financial_summary.transport_cost ?? 0) > 0 ? ["تكلفة النقل", financial_summary.transport_cost ?? 0] : null,
-              (financial_summary.emptying_cost ?? 0) > 0 ? ["تكلفة العتالة", financial_summary.emptying_cost ?? 0] : null,
+              (financial_summary.emptying_cost ?? 0) > 0 ? ["أجرة العتالة", financial_summary.emptying_cost ?? 0] : null,
               ["المدفوع", financial_summary.paid_amount],
               ["المتبقي", financial_summary.remaining_amount],
             ] as ([string, number] | null)[]

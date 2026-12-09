@@ -36,6 +36,7 @@ import * as addStockWeightToInvoiceItemsMigration from './migrations/20261105210
 import * as addInitialBalanceToPartiesMigration from './migrations/20261124000000_add_initial_balance_to_parties';
 import * as paymentEditAuditMigration from './migrations/20261201000000_payment_edit_audit';
 import * as makePaymentCashboxNullableMigration from './migrations/20261208000000_make_payment_cashbox_nullable';
+import * as consignmentPrintDetailsMigration from './migrations/20261208010000_consignment_print_details';
 
 let knexInstance: Knex | null = null;
 
@@ -73,6 +74,7 @@ class MigrationSource {
       '20261124000000_add_initial_balance_to_parties.ts',
       '20261201000000_payment_edit_audit.ts',
       '20261208000000_make_payment_cashbox_nullable.ts',
+      '20261208010000_consignment_print_details.ts',
     ]);
   }
   getMigrationName(migration: string) {
@@ -171,6 +173,9 @@ class MigrationSource {
     }
     if (migration === '20261208000000_make_payment_cashbox_nullable.ts') {
       return makePaymentCashboxNullableMigration;
+    }
+    if (migration === '20261208010000_consignment_print_details.ts') {
+      return consignmentPrintDetailsMigration;
     }
     throw new Error(`Migration ${migration} not found`);
   }

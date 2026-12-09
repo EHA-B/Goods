@@ -96,7 +96,7 @@ export default function SaleDetailsPage() {
             {[
               ["رقم الفاتورة", <span className="inline-flex items-center gap-2">{invoice.invoice_number}{Boolean(invoice.is_edited) && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">معدلة</span>}</span>],
               ["التاريخ", invoice.invoice_date],
-              ["العميل", customer?.name ?? "بيع نقدي"],
+              ["الزبون", customer?.name ?? "بيع نقدي"],
               ["العملة", invoice.currency || "SYP"],
               ["الحالة", <SaleStatusBadge status={invoice.status as never} />],
             ].map(([label, value]) => (
@@ -122,7 +122,7 @@ export default function SaleDetailsPage() {
           <DataTable>
             <DataTableHead>
               <DataTableRow>
-                {["المنتج", "الكمية", "الوزن القائم", "سعر البيع", "التكلفة", "الإجمالي", "الربح", "ملاحظات"].map((h) => <DataTableHeaderCell key={h}>{h}</DataTableHeaderCell>)}
+                {["البضاعة", "الصافي", "القائم", "السعر", "التكلفة", "القيمة", "الربح", "ملاحظات"].map((h) => <DataTableHeaderCell key={h}>{h}</DataTableHeaderCell>)}
               </DataTableRow>
             </DataTableHead>
             <DataTableBody>
@@ -264,7 +264,7 @@ export default function SaleDetailsPage() {
       open={Boolean(reversalPayment)}
       payment={reversalPayment}
       invoiceLabel={invoice.invoice_number}
-      partyLabel="العميل"
+      partyLabel="الزبون"
       loading={reversalLoading}
       error={reversalError}
       onClose={() => { if (!reversalLoading) { setReversalPayment(null); setReversalError(""); } }}

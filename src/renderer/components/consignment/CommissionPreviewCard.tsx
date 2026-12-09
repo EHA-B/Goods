@@ -50,7 +50,7 @@ export default function CommissionPreviewCard({ preview, loading = false }: Prop
           <h2 className="text-sm font-black text-[var(--text-primary)]">ملخص التسوية المالية</h2>
         </div>
         <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
-          يتحدث تلقائيًا حسب المبيعات ونسبة العمولة المدخلة.
+          يتحدث تلقائيًا حسب المبيعات ونسبة المعلوم المدخلة.
         </p>
       </div>
 
@@ -77,7 +77,7 @@ export default function CommissionPreviewCard({ preview, loading = false }: Prop
             />
             <SummaryRow
               icon={<Calculator size={16} />}
-              label={`قيمة العمولة (${preview.commission_percentage}%)`}
+              label={`قيمة المعلوم (${preview.commission_percentage}%)`}
               value={money(preview.commission_amount, preview.currency)}
             />
             <SummaryRow
@@ -101,7 +101,7 @@ export default function CommissionPreviewCard({ preview, loading = false }: Prop
             {(preview.emptying_cost ?? 0) > 0 && (
               <SummaryRow
                 icon={<Minus size={16} />}
-                label={`أجور العتالة (${preview.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`}
+                label={`أجرة العتالة (${preview.emptying_cost_bearer === "supplier" ? "على المورد" : "علينا"})`}
                 value={
                   preview.emptying_cost_bearer === "supplier"
                     ? `- ${money(preview.emptying_cost!, preview.currency)}`
@@ -159,7 +159,7 @@ export default function CommissionPreviewCard({ preview, loading = false }: Prop
             <Calculator size={28} className="mx-auto text-[var(--text-muted)]" />
             <p className="mt-3 text-sm font-bold text-[var(--text-primary)]">أكمل بيانات التسوية</p>
             <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
-              اختر الصندوق وأدخل المبيعات ونسبة العمولة لعرض الملخص.
+              اختر الصندوق وأدخل المبيعات ونسبة المعلوم لعرض الملخص.
             </p>
           </div>
         )}

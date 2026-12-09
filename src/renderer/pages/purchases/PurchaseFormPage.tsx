@@ -783,7 +783,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
         transport_cost: !isConsignment && transportCost > 0 ? transportCost : undefined,
         transport_cost_bearer: !isConsignment ? transportCostBearer : undefined,
 
-        /** تكلفة العتالة — للشراء العادي فقط (للأمانة تُحدَّد عند إغلاق الأمانة) */
+        /** أجرة العتالة — للشراء العادي فقط (للأمانة تُحدَّد عند إغلاق الأمانة) */
         emptying_cost: !isConsignment && emptyingCost > 0 ? emptyingCost : undefined,
         emptying_cost_bearer: !isConsignment ? emptyingCostBearer : undefined,
 
@@ -911,7 +911,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
             </FormField>
 
             <FormField
-              label="تاريخ الفاتورة"
+              label="تاريخ الإصدار"
               htmlFor="invoiceDate"
               required
             >
@@ -1131,7 +1131,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
 
                   <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
                     <FormField
-                      label="المنتج"
+                      label="البضاعة"
                       required
                       messageClassName="hidden"
                     >
@@ -1147,14 +1147,14 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                             placeholder={
                               lookupsLoading
                                 ? "جاري تحميل المنتجات..."
-                                : "اختر المنتج"
+                                : "اختر البضاعة"
                             }
                             searchPlaceholder="ابحث باسم المنتج أو الكود..."
                             emptyMessage="لا يوجد منتج مطابق للبحث"
                             options={[
                               {
                                 value: "0",
-                                label: "اختر المنتج",
+                                label: "اختر البضاعة",
                               },
                               ...(
                                 lookups?.products ??
@@ -1197,7 +1197,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                     </FormField>
 
                     <FormField
-                      label="الكمية"
+                      label="الصافي"
                       required
                       messageClassName="hidden"
                     >
@@ -1216,7 +1216,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                       />
                     </FormField>
 
-                    <FormField label="الوزن القائم" messageClassName="hidden">
+                    <FormField label="القائم" messageClassName="hidden">
                       <Input
                         type="number"
                         min="0"
@@ -1254,7 +1254,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                       </FormField>
                     ) : (
                       <FormField
-                        label="سعر الشراء"
+                        label="السعر"
                         required
                         messageClassName="hidden"
                       >
@@ -1414,7 +1414,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
 
         <Card
           padding={false}
-          header="ملخص المنتجات"
+          header="ملخص البضاعة"
           description="يتحدث تلقائيًا أثناء إدخال أو تعديل أصناف الفاتورة للمراجعة قبل الحفظ."
         >
           <div className="overflow-x-auto">
@@ -1422,10 +1422,10 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
               <thead className="bg-[var(--surface-subtle)] text-[var(--text-secondary)]">
                 <tr>
                   <th className="px-4 py-3 text-center">#</th>
-                  <th className="px-4 py-3 text-center">المنتج</th>
-                  <th className="px-4 py-3 text-center">الكمية</th>
-                  <th className="px-4 py-3 text-center">الوزن القائم</th>
-                  <th className="px-4 py-3 text-center">{isConsignment ? "سعر التسويق" : "سعر الشراء"}</th>
+                  <th className="px-4 py-3 text-center">البضاعة</th>
+                  <th className="px-4 py-3 text-center">الصافي</th>
+                  <th className="px-4 py-3 text-center">القائم</th>
+                  <th className="px-4 py-3 text-center">{isConsignment ? "سعر التسويق" : "السعر"}</th>
                   <th className="px-4 py-3 text-center">إجمالي السطر</th>
                   <th className="px-4 py-3 text-center">ملاحظات</th>
                 </tr>
@@ -1464,7 +1464,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                 )}
                 {!isConsignment && emptyingCost > 0 && (
                   <tr className="border-t border-[var(--border)]">
-                    <td colSpan={5} className="px-4 py-3 text-center align-middle font-medium">تكلفة العتالة — {emptyingCostBearer === "company" ? "علينا" : "على المورد"}</td>
+                    <td colSpan={5} className="px-4 py-3 text-center align-middle font-medium">أجرة العتالة — {emptyingCostBearer === "company" ? "علينا" : "على المورد"}</td>
                     <td className="px-4 py-3 text-center align-middle font-bold" dir="ltr">{emptyingCostBearer === "supplier" ? "− " : "+ "}{money(emptyingCost)} {currency}</td>
                     <td />
                   </tr>
@@ -1501,7 +1501,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <FormField label="تكلفة العتالة (عتالة)">
+                <FormField label="أجرة العتالة (عتالة)">
                   <Input id="emptyingCost" type="number" min="0" step="any" value={emptyingCost} placeholder="0" onChange={(e) => setEmptyingCost(Number(e.target.value))} />
                 </FormField>
                 <FormField label="حساب العتالة على">
@@ -1527,7 +1527,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                   ],
                   ["الخصم", -discount],
                   ...(transportCost > 0 ? [[`تكلفة النقل (${transportCostBearer === "company" ? "علينا" : "على المورد"})`, transportCost * (transportCostBearer === "company" ? 1 : -1)]] : []),
-                  ...(emptyingCost > 0 ? [[`تكلفة العتالة (${emptyingCostBearer === "company" ? "علينا" : "على المورد"})`, emptyingCost * (emptyingCostBearer === "company" ? 1 : -1)]] : []),
+                  ...(emptyingCost > 0 ? [[`أجرة العتالة (${emptyingCostBearer === "company" ? "علينا" : "على المورد"})`, emptyingCost * (emptyingCostBearer === "company" ? 1 : -1)]] : []),
                   ["المدفوع", paymentAmount],
                   ["المتبقي", remaining],
                 ].map(([label, value]) => (
@@ -1693,7 +1693,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
       >
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
-            label="اسم المنتج"
+            label="اسم البضاعة"
             required
           >
             <Input

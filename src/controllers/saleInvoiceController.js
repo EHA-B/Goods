@@ -126,7 +126,7 @@ class SaleInvoiceController {
             // 1. Validate customer if provided
             if (customer_id) {
                 const customer = await dbGet(db, 'SELECT * FROM customers WHERE id = ?', [customer_id]);
-                if (!customer) throw { code: 'CUSTOMER_NOT_FOUND', message: 'العميل غير موجود' };
+                if (!customer) throw { code: 'CUSTOMER_NOT_FOUND', message: 'الزبون غير موجود' };
             }
 
             // 2. Map items to calculation shape (product-only, no batch selection)
@@ -181,7 +181,7 @@ class SaleInvoiceController {
             if (!customer_id) {
                 const initialAmt = Number(initial_payment?.amount ?? 0);
                 if (initialAmt < totalAmount - 0.001) {
-                    throw { code: 'VALIDATION_ERROR', message: 'يجب تحديد عميل للبيع الآجل. البيع النقدي الفوري يتطلب دفع المبلغ كاملًا.' };
+                    throw { code: 'VALIDATION_ERROR', message: 'يجب تحديد زبون للبيع الآجل. البيع النقدي الفوري يتطلب دفع المبلغ كاملًا.' };
                 }
             }
 
@@ -367,12 +367,12 @@ class SaleInvoiceController {
                 throw { code: 'INVOICE_EDIT_PAYMENT_LOCK', message: 'لا يمكن تغيير العملة أو سعر الصرف بعد وجود دفعات. اعكس الدفعات أولًا.' };
             }
             if (activePayments.length && Number(customer_id ?? 0) !== Number(oldInvoice.customer_id ?? 0)) {
-                throw { code: 'INVOICE_EDIT_PAYMENT_LOCK', message: 'لا يمكن تغيير العميل بعد وجود دفعات. اعكس الدفعات أولًا.' };
+                throw { code: 'INVOICE_EDIT_PAYMENT_LOCK', message: 'لا يمكن تغيير الزبون بعد وجود دفعات. اعكس الدفعات أولًا.' };
             }
 
             if (customer_id) {
                 const customer = await dbGet(db, 'SELECT * FROM customers WHERE id = ?', [customer_id]);
-                if (!customer) throw { code: 'CUSTOMER_NOT_FOUND', message: 'العميل غير موجود' };
+                if (!customer) throw { code: 'CUSTOMER_NOT_FOUND', message: 'الزبون غير موجود' };
             }
 
             const invNumber = String(invoice_number ?? oldInvoice.invoice_number).trim();
@@ -425,7 +425,7 @@ class SaleInvoiceController {
             const { normalizedItems, subtotal, discountAmount, totalAmount } = calculateInvoiceTotals(mappedItems, discount_amount);
             if (paidAmount > totalAmount + 0.001) throw { code: 'INVOICE_EDIT_BELOW_PAID', message: 'الإجمالي الجديد أقل من المبلغ المدفوع. اعكس جزءًا من الدفعات أولًا.' };
             const { remainingAmount, status } = calculatePaymentState(totalAmount, paidAmount);
-            if (!customer_id && remainingAmount > 0.001) throw { code: 'VALIDATION_ERROR', message: 'البيع غير المدفوع بالكامل يحتاج عميلًا' };
+            if (!customer_id && remainingAmount > 0.001) throw { code: 'VALIDATION_ERROR', message: 'البيع غير المدفوع بالكامل يحتاج زبونًا' };
 
             const oldRate = normalizeExchangeRate(oldInvoice.currency, oldInvoice.exchange_rate);
             const oldRemainingBase = toBaseAmount(oldInvoice.remaining_amount, oldRate);

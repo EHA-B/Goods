@@ -144,7 +144,7 @@ export default function AboutSettingsPage() {
 
             <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-muted)]">
               نظام متكامل وبسيط لإدارة المنتجات والمخزون والمبيعات والمشتريات
-              والعملاء والموردين والعمليات المالية.
+              والزبائن والموردين والعمليات المالية.
             </p>
           </div>
         </Card>

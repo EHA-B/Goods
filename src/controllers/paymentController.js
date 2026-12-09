@@ -123,7 +123,7 @@ class PaymentController {
     async _updatePartyBalance(db, partyType, partyId, delta) {
         const table = partyType === 'customer' ? 'customers' : 'suppliers';
         const party = await dbGet(db, `SELECT balance FROM ${table} WHERE id = ?`, [partyId]);
-        if (!party) throw { code: 'NOT_FOUND', message: `${partyType === 'customer' ? 'العميل' : 'المورد'} غير موجود` };
+        if (!party) throw { code: 'NOT_FOUND', message: `${partyType === 'customer' ? 'الزبون' : 'المورد'} غير موجود` };
         const balanceBefore = normalizeAmount(party.balance);
         const balanceAfter  = Math.round((balanceBefore + delta) * 100) / 100;
         await dbRun(db,
@@ -388,7 +388,7 @@ class PaymentController {
             // 2. Increase cashbox balance (receipt = IN)
             const cbResult = await this._updateCashboxBalance(
                 db, cashbox_id, validatedAmount, 'income', paymentId,
-                validatedDate, `سند قبض عام - ${party_type === 'customer' ? 'عميل' : 'مورد'} #${party_id}`
+                validatedDate, `سند قبض عام - ${party_type === 'customer' ? 'زبون' : 'مورد'} #${party_id}`
             );
 
             // 3. Update payment record with cashbox_transaction_id
@@ -468,7 +468,7 @@ class PaymentController {
             // 2. Decrease cashbox balance (payment = OUT)
             const cbResult = await this._updateCashboxBalance(
                 db, cashbox_id, -validatedAmount, 'expense', paymentId,
-                validatedDate, `سند دفع عام - ${party_type === 'customer' ? 'عميل' : 'مورد'} #${party_id}`
+                validatedDate, `سند دفع عام - ${party_type === 'customer' ? 'زبون' : 'مورد'} #${party_id}`
             );
 
             // 3. Update payment record with cashbox_transaction_id
@@ -816,7 +816,7 @@ class PaymentController {
                 ) {
                     throw {
                         code: 'VALIDATION_ERROR',
-                        message: 'لا يمكن تقليل دفعة بيع نقدي بدون عميل بحيث يصبح عليها مبلغ متبقٍ',
+                        message: 'لا يمكن تقليل دفعة بيع نقدي بدون زبون بحيث يصبح عليها مبلغ متبقٍ',
                     };
                 }
             }

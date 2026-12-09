@@ -25,7 +25,7 @@ class CustomerController {
       );
     });
     if (existingCustomer) {
-      const err = new Error('يوجد عميل بنفس الاسم بالفعل');
+      const err = new Error('يوجد زبون بنفس الاسم بالفعل');
       err.code = 'DUPLICATE_NAME';
       throw err;
     }
@@ -182,7 +182,7 @@ class CustomerController {
           );
         });
         if (duplicate) {
-          const err = new Error('يوجد عميل بنفس الاسم بالفعل');
+          const err = new Error('يوجد زبون بنفس الاسم بالفعل');
           err.code = 'DUPLICATE_NAME';
           throw err;
         }

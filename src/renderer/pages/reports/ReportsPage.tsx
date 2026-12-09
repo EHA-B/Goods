@@ -1338,7 +1338,7 @@ export default function ReportsPage() {
           {has("customer") && (
             <label className="space-y-2 text-sm font-bold text-[var(--text-secondary)]">
               <span>
-                العميل
+                الزبون
               </span>
 
               <Select
@@ -1363,7 +1363,7 @@ export default function ReportsPage() {
                   {
                     value: "all",
                     label:
-                      "كل العملاء",
+                      "كل الزبائن",
                   },
                   ...options.customers,
                 ]}

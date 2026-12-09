@@ -14,13 +14,7 @@ function normalizeStatementRange(range) {
   return { fromDate, toDate };
 }
 
-function buildDateRangeSql(column, fromDate, toDate) {
-  let sql = '';
-  const params = [];
-  if (fromDate) { sql += ` AND date(${column}) >= date(?)`; params.push(fromDate); }
-  if (toDate) { sql += ` AND date(${column}) <= date(?)`; params.push(toDate); }
-  return { sql, params };
-}
+const { buildStatementLedger } = require('./utils/statementLedger');
 
 class PrintController {
   async getPaymentDocument(id) {
@@ -57,52 +51,40 @@ class PrintController {
     return { transfer_group_id: groupId, movements: rows };
   }
 
-  async getCustomerStatement(id, range = {}) {
+  async getPartyStatement(kind, id, range = {}) {
     const db = await dbmanager.init();
-    await ensurePartyInitialBalanceColumn(db, 'customers');
-    const party = await get(db, `SELECT * FROM customers WHERE id=?`, [id]);
-    if (!party) throw Object.assign(new Error('Customer not found'), {code:'NOT_FOUND'});
+    const customer = kind === 'customer';
+    const partyTable = customer ? 'customers' : 'suppliers';
+    const invoiceTable = customer ? 'sale_invoices' : 'purchase_invoices';
+    const itemTable = customer ? 'sale_invoice_items' : 'purchase_invoice_items';
+    const itemKey = customer ? 'sale_invoice_id' : 'purchase_invoice_id';
+    const partyKey = customer ? 'customer_id' : 'supplier_id';
+    await ensurePartyInitialBalanceColumn(db, partyTable);
+    const party = await get(db, `SELECT * FROM ${partyTable} WHERE id=?`, [id]);
+    if (!party) throw Object.assign(new Error('Party not found'), {code:'NOT_FOUND'});
     const { fromDate, toDate } = normalizeStatementRange(range);
-    const invoiceRange = buildDateRangeSql('invoice_date', fromDate, toDate);
-    const paymentRange = buildDateRangeSql('p.payment_date', fromDate, toDate);
-    const invoices = await all(db, `SELECT id, invoice_number, invoice_date, total, paid_amount, remaining_amount, status, currency, exchange_rate,
-      total * COALESCE(exchange_rate,1) amount_base FROM sale_invoices WHERE customer_id=?${invoiceRange.sql} ORDER BY invoice_date,id`, [id, ...invoiceRange.params]);
+    // Fetch the full history, not just the requested period, for the opening balance.
+    const invoices = await all(db, `SELECT i.*, i.total * COALESCE(i.exchange_rate,1) amount_base,
+      item.quantity net_weight, item.stock_weight gross_weight, item.unit_price,
+      product.name product_name FROM ${invoiceTable} i
+      LEFT JOIN ${itemTable} item ON item.${itemKey}=i.id AND
+        (SELECT COUNT(*) FROM ${itemTable} x WHERE x.${itemKey}=i.id)=1
+      LEFT JOIN products product ON product.id=item.product_id
+      WHERE i.${partyKey}=? ORDER BY i.invoice_date,i.id`, [id]);
     const payments = await all(db, `SELECT p.*, c.name cashbox_name FROM payments p LEFT JOIN cashboxes c ON c.id=p.cashbox_id
-      WHERE (p.party_type = 'customer' OR (p.party_type IS NULL AND p.payment_type IN ('sale','sale_reversal'))) AND p.party_id=?${paymentRange.sql} ORDER BY p.payment_date,p.id`, [id, ...paymentRange.params]);
-    return {
-      party,
-      invoices,
-      payments,
-      balance: Number(party.balance || 0),
-      initial_balance: Number(party.initial_balance || 0),
-      statement_type: 'customer',
-      from_date: fromDate,
-      to_date: toDate,
-    };
+      WHERE (p.party_type = ? OR (p.party_type IS NULL AND p.payment_type IN (?,?))) AND p.party_id=? ORDER BY p.payment_date,p.id`,
+      [kind, customer ? 'sale' : 'purchase', customer ? 'sale_reversal' : 'purchase_reversal', id]);
+    const settlements = customer ? [] : await all(db, `SELECT cs.* FROM consignment_settlements cs
+      JOIN purchase_invoices pi ON pi.id=cs.purchase_invoice_id WHERE pi.supplier_id=?`, [id]);
+    return buildStatementLedger({kind, party, invoices, payments, settlements, fromDate, toDate});
+  }
+
+  async getCustomerStatement(id, range = {}) {
+    return this.getPartyStatement('customer', id, range);
   }
 
   async getSupplierStatement(id, range = {}) {
-    const db = await dbmanager.init();
-    await ensurePartyInitialBalanceColumn(db, 'suppliers');
-    const party = await get(db, `SELECT * FROM suppliers WHERE id=?`, [id]);
-    if (!party) throw Object.assign(new Error('Supplier not found'), {code:'NOT_FOUND'});
-    const { fromDate, toDate } = normalizeStatementRange(range);
-    const invoiceRange = buildDateRangeSql('invoice_date', fromDate, toDate);
-    const paymentRange = buildDateRangeSql('p.payment_date', fromDate, toDate);
-    const invoices = await all(db, `SELECT id, invoice_number, invoice_date, total, paid_amount, remaining_amount, status, currency, exchange_rate,
-      total * COALESCE(exchange_rate,1) amount_base FROM purchase_invoices WHERE supplier_id=?${invoiceRange.sql} ORDER BY invoice_date,id`, [id, ...invoiceRange.params]);
-    const payments = await all(db, `SELECT p.*, c.name cashbox_name FROM payments p LEFT JOIN cashboxes c ON c.id=p.cashbox_id
-      WHERE (p.party_type = 'supplier' OR (p.party_type IS NULL AND p.payment_type IN ('purchase','purchase_reversal'))) AND p.party_id=?${paymentRange.sql} ORDER BY p.payment_date,p.id`, [id, ...paymentRange.params]);
-    return {
-      party,
-      invoices,
-      payments,
-      balance: Number(party.balance || 0),
-      initial_balance: Number(party.initial_balance || 0),
-      statement_type: 'supplier',
-      from_date: fromDate,
-      to_date: toDate,
-    };
+    return this.getPartyStatement('supplier', id, range);
   }
 
   async getCashboxStatement(id) {
@@ -115,12 +97,13 @@ class PrintController {
 
   async getConsignmentDocument(purchaseId) {
     const db = await dbmanager.init();
-    const settlement = await get(db, `SELECT cs.*, pi.invoice_number, pi.currency, pi.exchange_rate, s.name supplier_name, c.name cashbox_name
+    const settlement = await get(db, `SELECT cs.*, pi.invoice_number, pi.invoice_date, pi.currency, pi.exchange_rate, s.name supplier_name, c.name cashbox_name
       FROM consignment_settlements cs JOIN purchase_invoices pi ON pi.id=cs.purchase_invoice_id
       LEFT JOIN suppliers s ON s.id=pi.supplier_id LEFT JOIN cashboxes c ON c.id=cs.cashbox_id
       WHERE cs.purchase_invoice_id=? ORDER BY cs.id DESC LIMIT 1`, [purchaseId]);
     if (!settlement) throw Object.assign(new Error('Settlement not found'), {code:'NOT_FOUND'});
-    const items = await all(db, `SELECT csi.*, p.name product_name FROM consignment_settlement_items csi
+    const items = await all(db, `SELECT csi.*, p.name product_name, pii.stock_weight gross_weight FROM consignment_settlement_items csi
+      LEFT JOIN purchase_invoice_items pii ON pii.id=csi.purchase_invoice_item_id
       LEFT JOIN products p ON p.id=csi.product_id WHERE csi.settlement_id=? ORDER BY csi.id`, [settlement.id]);
     return { settlement, items };
   }

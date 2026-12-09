@@ -53,7 +53,7 @@ const navigationItems = [
     icon: Warehouse,
   },
   {
-    label: "العملاء",
+    label: "الزبائن",
     path: PATHS.CUSTOMERS,
     icon: Users,
   },

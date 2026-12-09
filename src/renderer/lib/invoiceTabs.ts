@@ -50,7 +50,7 @@ const money = (value: number) => Number(value || 0).toLocaleString("en-US");
 /**
  * Dynamic tab title reflecting the party inside the invoice:
  * - Purchase: `شراء (اسم المورد)` once a supplier is chosen, or `شراء #N` before.
- * - Sale: `بيع (اسم العميل)` when a customer is chosen, or `بيع (نقدي)` for cash sales.
+ * - Sale: `بيع (اسم الزبون)` when a customer is chosen, or `بيع (نقدي)` for cash sales.
  */
 export function formatInvoiceTabTitle(tab: InvoiceTab): string {
   const party = tab.partyName?.trim();

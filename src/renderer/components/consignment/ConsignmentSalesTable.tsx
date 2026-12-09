@@ -13,7 +13,7 @@ export default function ConsignmentSalesTable({ items, currency }: { items: Cons
     <DataTable>
       <DataTableHead>
         <DataTableRow>
-          {["المنتج", "الكمية المستلمة", "الوزن القائم", "سعر التسويق المرجعي", "الكمية المباعة", "قيمة المبيعات"].map((h) => (
+          {["البضاعة", "الكمية المستلمة", "القائم", "سعر التسويق المرجعي", "الكمية المباعة", "قيمة المبيعات"].map((h) => (
             <DataTableHeaderCell key={h}>{h}</DataTableHeaderCell>
           ))}
         </DataTableRow>

@@ -91,7 +91,7 @@ async function reversePaymentInTransaction(db, options) {
 
   const invoiceTable = expectedType === 'purchase' ? 'purchase_invoices' : 'sale_invoices';
   const partyTable = expectedType === 'purchase' ? 'suppliers' : 'customers';
-  const partyLabel = expectedType === 'purchase' ? 'المورد' : 'العميل';
+  const partyLabel = expectedType === 'purchase' ? 'المورد' : 'الزبون';
   const invoice = await dbGet(db, `SELECT * FROM ${invoiceTable} WHERE id = ?`, [payment.invoice_id]);
   if (!invoice) throw domainError('PAYMENT_INVOICE_NOT_FOUND', 'الفاتورة المرتبطة بالدفعة غير موجودة');
   if (invoice.status === 'cancelled') {

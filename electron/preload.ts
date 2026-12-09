@@ -180,6 +180,7 @@ const stockliteApi = {
       invokeApi("api:system:getPrinters"),
     printCurrentPage: (input?: {
       pageSize?: "A4" | "A5";
+      landscape?: boolean;
       deviceName?: string;
       copies?: number;
       scaleFactor?: number;
@@ -189,6 +190,7 @@ const stockliteApi = {
     saveCurrentPageAsPdf: (input?: {
       fileName?: string;
       pageSize?: "A4" | "A5";
+      landscape?: boolean;
       scaleFactor?: number;
     }) =>
       invokeApi("api:system:saveCurrentPageAsPdf", input),

@@ -29,7 +29,7 @@ export default function CustomersTable({ customers, onView, onEdit, onDelete }: 
     <DataTable className="min-w-[980px]">
       <DataTableHead>
         <DataTableRow>
-          <DataTableHeaderCell>العميل</DataTableHeaderCell>
+          <DataTableHeaderCell>الزبون</DataTableHeaderCell>
           <DataTableHeaderCell>الهاتف</DataTableHeaderCell>
           <DataTableHeaderCell>العنوان</DataTableHeaderCell>
           <DataTableHeaderCell>الرصيد الافتتاحي</DataTableHeaderCell>
@@ -48,7 +48,7 @@ export default function CustomersTable({ customers, onView, onEdit, onDelete }: 
                   {customer.name}
                 </p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  رقم العميل: {customer.id}
+                  رقم الزبون: {customer.id}
                 </p>
               </div>
             </DataTableCell>

@@ -1498,3 +1498,298 @@ html[data-theme="dark"] .bg-gray-300 { background-color:var(--border-strong)!imp
   color: #000;
 }
 
+
+/* Reference document content ONLY. Existing sheet dimensions, margins, zoom,
+   printer settings, @page and PDF options remain unchanged. */
+.invoice-print-sheet .reference-document-body { color:#20242b; font-size:12px; line-height:1.4; }
+.invoice-print-sheet .reference-styled-header .invoice-title-box h2 { color:#172033; }
+.invoice-print-sheet .reference-statement-title { text-align:center; font-size:16px; font-weight:800; margin:9px 0 7px; color:#172033; }
+.invoice-print-sheet .reference-period { text-align:center; margin-bottom:3px; }
+.invoice-print-sheet .reference-party-line { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,.6fr) minmax(0,1fr); align-items:center; gap:6px; margin:10px 0 6px; font-size:13px; }
+.invoice-print-sheet .reference-party-line > div:first-child { text-align:right; }
+.invoice-print-sheet .reference-party-line > div:not(:first-child) { text-align:center; }
+.invoice-print-sheet .reference-party-line span { color:#475467; }
+.invoice-print-sheet .reference-party-line strong { font-weight:800;color:#172033; }
+.invoice-print-sheet .reference-party-line i { display:inline-block; width:4em; border-bottom:1px solid #cfd4dc; }
+.invoice-print-sheet .reference-table { border-collapse:collapse; width:100%; table-layout:fixed; color:#20242b; font-size:12px; text-align:center; line-height:1.4; border:1.5px solid #30343b; }
+.invoice-print-sheet .reference-table th, .invoice-print-sheet .reference-table td { border:1px solid #555b64; padding:4px 3px; overflow-wrap:anywhere; vertical-align:middle; background:#fff; }
+.invoice-print-sheet .reference-table thead th { background:#eaedf0; color:#20242b; font-weight:800; }
+.invoice-print-sheet .reference-table .reference-description { text-align:right; }
+.invoice-print-sheet .reference-table .reference-expense { border-right:3px double #555b64; }
+.invoice-print-sheet .reference-table .reference-grand > * { background:#f1f2f4; font-weight:800; border-top:2px solid #30343b; }
+.invoice-print-sheet .reference-table .reference-money { font-weight:800; }
+.invoice-print-sheet .reference-table .reference-result-amount { border-left:0; text-align:right; }
+.invoice-print-sheet .reference-table .reference-result-middle { border-right:0; border-left:0; }
+.invoice-print-sheet .reference-table .reference-cages { border-right:0; font-weight:800; }
+.invoice-print-sheet .reference-table .reference-words td:first-child { text-align:right; font-weight:700; }
+.invoice-print-sheet .reference-final-amount { display:inline-block; max-width:100%; box-sizing:border-box; padding:3px 4px; background:#e8eaed; border:2px solid #172033; border-radius:3px; color:#20242b; font-size:1.35em; font-weight:800; direction:ltr; overflow-wrap:anywhere; }
+.invoice-print-sheet .reference-table .reference-statement-summary > * { background:#fafafa; font-weight:800; }
+.invoice-print-sheet .reference-table .reference-statement-summary .reference-summary-value { text-align:right; }
+.invoice-print-sheet .reference-table .reference-balance-line { text-align:right; padding-inline-start:8px; }
+.invoice-print-sheet .reference-table .reference-balance-line bdi { margin-inline-start:4px; }
+.invoice-print-sheet .reference-warning { font-weight:bold; margin-top:4px; }
+.invoice-print-sheet .reference-table thead { display:table-header-group; }
+.invoice-print-sheet .reference-table tr { break-inside:avoid; page-break-inside:avoid; }
+.invoice-print-sheet .reference-table tfoot { display:table-row-group; }
+.invoice-print-sheet--a5 .reference-document-body, .invoice-print-sheet--a5 .reference-table { font-size:9px; }
+.invoice-print-sheet--a5 .reference-statement-title, .invoice-print-sheet--a5 .reference-party-line { font-size:10px; }
+.invoice-print-sheet--a5 .reference-table th, .invoice-print-sheet--a5 .reference-table td { padding:3px 1px; }
+.invoice-print-sheet--a5 .reference-final-amount { font-size:1.15em; padding:2px; }
+
+/* Document typography and compact, logo-aware header.
+   These rules only style the reference invoice/statement content. */
+.invoice-print-sheet .invoice-print-header.reference-styled-header {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding-bottom: 10px;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  align-items: start;
+  min-width: 0;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-block:has(> .invoice-company-identity > .invoice-logo) {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-identity {
+  display: contents;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-identity > div,
+.invoice-print-sheet .reference-styled-header .invoice-company-contact {
+  grid-column: -2 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invoice-print-sheet .reference-styled-header .invoice-logo {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 6px;
+  align-self: start;
+  object-fit: contain;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-identity h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.3;
+  color: #172033;
+  overflow-wrap: anywhere;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-contact {
+  margin: 0;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-contact:empty {
+  display: none;
+}
+.invoice-print-sheet .reference-styled-header .invoice-company-block:has(> .invoice-company-contact:empty) {
+  align-items: center;
+}
+.invoice-print-sheet .reference-styled-header .invoice-title-box {
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.invoice-print-sheet .reference-styled-header .invoice-title-box h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+.invoice-print-sheet .reference-styled-header .invoice-title-box dl {
+  margin: 0;
+  gap: 4px;
+}
+.invoice-print-sheet .reference-styled-header .invoice-title-box dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 8px;
+  align-items: baseline;
+  padding-top: 5px;
+}
+.invoice-print-sheet .reference-styled-header .invoice-title-box dt {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.invoice-print-sheet .reference-styled-header .invoice-title-box dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-print-sheet .reference-document-body,
+.invoice-print-sheet .reference-table {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.invoice-print-sheet .reference-party-line {
+  font-size: 14px;
+}
+.invoice-print-sheet .reference-statement-title {
+  font-size: 17px;
+}
+.invoice-print-sheet .reference-table th,
+.invoice-print-sheet .reference-table td {
+  padding: 6px 3px;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-print-sheet .reference-table .reference-grand > * {
+  font-weight: 800;
+}
+/* Slightly more compact typography on the already configured A5 paper. */
+.invoice-print-sheet.invoice-print-sheet--a5 .invoice-print-header.reference-styled-header {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 9px;
+  padding-bottom: 6px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-company-block {
+  column-gap: 7px;
+  row-gap: 3px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-logo {
+  width: 44px;
+  height: 44px;
+  padding: 2px;
+  border-radius: 4px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-company-identity h1 {
+  font-size: 17px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-company-contact {
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-title-box {
+  padding: 5px 7px;
+  border-radius: 4px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-title-box h2 {
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-title-box dl {
+  gap: 2px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-title-box dl > div {
+  gap: 4px;
+  padding-top: 3px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-title-box dt,
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-styled-header .invoice-title-box dd {
+  font-size: 10.5px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-document-body,
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-table {
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-statement-title,
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-party-line {
+  font-size: 11.5px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-table th,
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-table td {
+  padding: 4px 1.5px;
+}
+
+/* Unboxed reference document metadata and a separate, centered title. */
+.invoice-print-sheet .invoice-print-header.reference-styled-header {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  border-bottom: 1px solid #cfd4dc;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+.invoice-print-sheet .reference-document-meta {
+  align-self: start;
+  justify-self: end;
+  width: 100%;
+  max-width: 290px;
+  min-width: 0;
+  color: #172033;
+  padding: 2px 0;
+}
+.invoice-print-sheet .reference-document-meta dl {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.invoice-print-sheet .reference-document-meta dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.invoice-print-sheet .reference-document-meta dt {
+  color: #475467;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: normal;
+}
+.invoice-print-sheet .reference-document-meta dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #172033;
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-weight: 800;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.invoice-print-sheet .reference-invoice-title {
+  color: #172033;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.4;
+  text-align: center;
+  margin: 8px 0 4px;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+.invoice-print-sheet .reference-invoice-title + .reference-document-body .reference-party-line {
+  margin-top: 5px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .invoice-print-header.reference-styled-header {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 6px;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-document-meta {
+  max-width: 275px;
+  padding: 0;
+}
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-document-meta dl { gap: 3px; }
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-document-meta dt { font-size: 11px; }
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-document-meta dd { font-size: 12px; }
+.invoice-print-sheet.invoice-print-sheet--a5 .reference-invoice-title {
+  font-size: 17px;
+  margin: 5px 0 3px;
+}
+
+/* A5 landscape only on the invoice and statement routes that opt into it.
+   Keep the existing margins, zoom, flow rules and A4/other documents unchanged. */
+.invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--a5 {
+  width: 210mm;
+  max-width: 210mm;
+  min-height: 148mm;
+}
+@media print {
+  .invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--a5 {
+    width: 100% !important;
+    max-width: 210mm !important;
+    min-height: 0 !important;
+  }
+}

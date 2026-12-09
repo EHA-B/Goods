@@ -24,7 +24,7 @@ function moduleFor(tableName, action) {
   const table = String(tableName || 'system');
   const map = {
     sale_invoices: 'المبيعات', purchase_invoices: 'المشتريات', payments: 'الدفعات',
-    products: 'المنتجات', customers: 'العملاء', suppliers: 'الموردون',
+    products: 'المنتجات', customers: 'الزبائن', suppliers: 'الموردون',
     cashboxes: 'الصناديق', cashbox_transactions: 'الصناديق', transactions: 'المعاملات المالية',
     transaction_categories: 'تصنيفات المعاملات', stock_batches: 'المخزون', stock_adjustments: 'المخزون',
     settings: 'الإعدادات', users: 'المصادقة', backups: 'النسخ الاحتياطي', consignment_settlements: 'الأمانة',

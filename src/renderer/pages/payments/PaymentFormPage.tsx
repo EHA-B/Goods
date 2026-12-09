@@ -127,8 +127,8 @@ export default function PaymentFormPage() {
       } 
       description={
         paymentType === "discount"
-          ? "طرح مبلغ خصم من رصيد العميل أو المورد مباشرة دون التأثير على الصندوق."
-          : "تسجيل دفعة من/إلى عميل أو مورد."
+          ? "طرح مبلغ خصم من رصيد الزبون أو المورد مباشرة دون التأثير على الصندوق."
+          : "تسجيل دفعة من/إلى زبون أو مورد."
       } 
       actions={<BackButton to={initialPartyId ? `/${partyType}s/${partyId}` : '/payments'} />} 
     />
@@ -151,7 +151,7 @@ export default function PaymentFormPage() {
 
           <FormField label="نوع الحساب" htmlFor="partyType" required>
             <Select id="partyType" value={partyType} options={[
-              { value: "customer", label: "عميل" },
+              { value: "customer", label: "زبون" },
               { value: "supplier", label: "مورد" }
             ]} onChange={(e) => {
               setPartyType(e.target.value as "customer" | "supplier");
@@ -166,8 +166,8 @@ export default function PaymentFormPage() {
               options={partyOptions}
               onValueChange={(value) => setPartyId(Number(value))}
               placeholder="اختر الحساب"
-              searchPlaceholder={partyType === "customer" ? "ابحث باسم العميل..." : "ابحث باسم المورد..."}
-              emptyMessage={partyType === "customer" ? "لا يوجد عميل بهذا الاسم" : "لا يوجد مورد بهذا الاسم"}
+              searchPlaceholder={partyType === "customer" ? "ابحث باسم الزبون..." : "ابحث باسم المورد..."}
+              emptyMessage={partyType === "customer" ? "لا يوجد زبون بهذا الاسم" : "لا يوجد مورد بهذا الاسم"}
               disabled={!!initialPartyId}
             />
           </FormField>

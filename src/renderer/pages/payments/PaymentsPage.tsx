@@ -221,7 +221,7 @@ export default function PaymentsPage() {
           const fallbackParty =
             item.party_type ===
             "customer"
-              ? "عميل"
+              ? "زبون"
               : item.party_type ===
                   "supplier"
                 ? "مورد"
@@ -415,7 +415,7 @@ export default function PaymentsPage() {
                       .value,
                   )
                 }
-                placeholder="ابحث بالعميل أو المورد أو الملاحظات..."
+                placeholder="ابحث بالزبون أو المورد أو الملاحظات..."
                 startContent={
                   <Search
                     size={16}
@@ -715,7 +715,7 @@ export default function PaymentsPage() {
                       `${
                         payment.party_type ===
                         "customer"
-                          ? "عميل"
+                          ? "زبون"
                           : payment.party_type ===
                               "supplier"
                             ? "مورد"

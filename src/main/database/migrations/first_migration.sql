@@ -9,7 +9,7 @@ CREATE DATABASE farmers_market;
 USE farmers_market;
 
 -- =============================================
--- 1. جدول العملاء (Customers)
+-- 1. جدول الزبائن (Customers)
 -- =============================================
 CREATE TABLE customers (
     id INT PRIMARY KEY AUTO_INCREMENT,
@@ -17,7 +17,7 @@ CREATE TABLE customers (
     phone VARCHAR(20),
     email VARCHAR(100),
     address TEXT,
-    balance DECIMAL(15, 2) DEFAULT 0.00 COMMENT 'الرصيد الحالي للعميل',
+    balance DECIMAL(15, 2) DEFAULT 0.00 COMMENT 'الرصيد الحالي للزبون',
     notes TEXT,
     isActive BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

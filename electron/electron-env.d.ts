@@ -570,6 +570,7 @@ interface Window {
       }>;
       printCurrentPage(input?: {
         pageSize?: "A4" | "A5";
+        landscape?: boolean;
         deviceName?: string;
         copies?: number;
         scaleFactor?: number;
@@ -578,6 +579,7 @@ interface Window {
       saveCurrentPageAsPdf(input?: {
         fileName?: string;
         pageSize?: "A4" | "A5";
+        landscape?: boolean;
         scaleFactor?: number;
       }): Promise<{ canceled: boolean; path: string | null }>;
       exportExcel(input: {

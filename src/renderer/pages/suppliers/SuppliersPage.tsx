@@ -5,6 +5,7 @@ import {
 
 import {
   AlertCircle,
+  FileSpreadsheet,
   Plus,
   Printer,
   RefreshCw,
@@ -35,6 +36,7 @@ import {
 
 import { PATHS } from "../../routes/path";
 import { RECORDS_PAGE_SIZE, useClientPagination } from "../../lib/pagination";
+import { exportPartyBalancesExcel } from "../../lib/partyBalances";
 
 import {
   getSupplierErrorMessage,
@@ -73,6 +75,11 @@ export default function SuppliersPage() {
   const [
     isDeleting,
     setIsDeleting,
+  ] = useState(false);
+
+  const [
+    isExportingExcel,
+    setIsExportingExcel,
   ] = useState(false);
 
   const [
@@ -180,6 +187,26 @@ export default function SuppliersPage() {
     setStatusFilter("all");
   }
 
+  async function handleExportBalancesExcel() {
+    try {
+      setIsExportingExcel(true);
+      const result = await exportPartyBalancesExcel({
+        parties: suppliers,
+        partyType: "supplier",
+      });
+      if (result && !result.canceled) {
+        notifySuccess("تم تصدير كشف أرصدة الموردين إلى Excel بنجاح");
+      }
+    } catch (error) {
+      notifyError(error, {
+        title: "تعذر تصدير ملف Excel",
+        fallback: "تعذر تصدير كشف أرصدة الموردين إلى Excel.",
+      });
+    } finally {
+      setIsExportingExcel(false);
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!supplierToDelete) {
       return;
@@ -239,6 +266,21 @@ export default function SuppliersPage() {
               }
             >
               سجل أرصدة الموردين (طباعة / PDF)
+            </Button>
+
+            <Button
+              variant="secondary"
+              startIcon={
+                <FileSpreadsheet size={17} />
+              }
+              isLoading={isExportingExcel}
+              loadingText="جاري التصدير..."
+              disabled={isLoading || suppliers.length === 0}
+              onClick={() =>
+                void handleExportBalancesExcel()
+              }
+            >
+              تصدير الأرصدة Excel
             </Button>
 
             <Button

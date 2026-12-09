@@ -1349,6 +1349,33 @@ ipcMain.handle('api:report:generate', async (_event, input) => {
   }
 });
 
+async function exportExcelDocument(parentWindow, report, fileName) {
+  const safeTitle = String(fileName || report?.title || 'report')
+    .replace(/[/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100) || 'report';
+
+  const result = await dialog.showSaveDialog(parentWindow || undefined, {
+    title: 'تصدير إلى Excel',
+    defaultPath: `${safeTitle}.xls`,
+    filters: [{ name: 'Excel', extensions: ['xls'] }],
+  });
+
+  if (result.canceled || !result.filePath) {
+    return { success: false, canceled: true, filePath: null };
+  }
+
+  const html = renderReportExcelHtml(report);
+  await writeFile(result.filePath, `\ufeff${html}`, 'utf8');
+
+  return {
+    success: true,
+    canceled: false,
+    filePath: result.filePath,
+  };
+}
+
 ipcMain.handle('api:report:export', async (event, input) => {
   let exportWindow = null;
 
@@ -1371,22 +1398,10 @@ ipcMain.handle('api:report:export', async (event, input) => {
       .slice(0, 100) || 'report';
 
     if (format === 'excel') {
-      const result = await dialog.showSaveDialog(parentWindow || undefined, {
-        title: 'تصدير التقرير إلى Excel',
-        defaultPath: `${safeTitle}.xls`,
-        filters: [{ name: 'Excel', extensions: ['xls'] }],
-      });
-
-      if (result.canceled || !result.filePath) {
-        return success({ success: false, canceled: true });
-      }
-
-      const html = renderReportExcelHtml(report);
-      await writeFile(result.filePath, `\ufeff${html}`, 'utf8');
-
+      const outcome = await exportExcelDocument(parentWindow, report, safeTitle);
       return success({
-        success: true,
-        filePath: result.filePath,
+        success: outcome.success,
+        ...(outcome.canceled ? { canceled: true } : { filePath: outcome.filePath }),
       });
     }
 
@@ -2729,6 +2744,21 @@ ipcMain.handle('api:system:saveCurrentPageAsPdf', async (event, input = {}) => {
     return success({ canceled: false, path: result.filePath });
   } catch (e) {
     return failure(e.code || 'PRINT_FAILED', e.message || 'تعذر حفظ ملف PDF', e.details);
+  }
+});
+
+ipcMain.handle('api:system:exportExcel', async (event, input = {}) => {
+  try {
+    if (!getCurrentUser()) return failure('UNAUTHENTICATED', 'Authentication is required');
+    const window = BrowserWindow.fromWebContents(event.sender);
+    const report = input?.report;
+    if (!report || typeof report !== 'object' || !Array.isArray(report.columns) || !Array.isArray(report.rows)) {
+      return failure('VALIDATION_ERROR', 'بيانات التصدير غير صالحة');
+    }
+    const outcome = await exportExcelDocument(window, report, input?.fileName || report.title);
+    return success(outcome);
+  } catch (e) {
+    return failure(e.code || 'EXPORT_FAILED', e.message || 'تعذر تصدير ملف Excel', e.details);
   }
 });
 

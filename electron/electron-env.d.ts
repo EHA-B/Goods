@@ -580,6 +580,20 @@ interface Window {
         pageSize?: "A4" | "A5";
         scaleFactor?: number;
       }): Promise<{ canceled: boolean; path: string | null }>;
+      exportExcel(input: {
+        fileName?: string;
+        report: {
+          title: string;
+          generatedAt?: string;
+          summary?: Array<{ label: string; value: string | number }>;
+          columns: Array<{
+            key: string;
+            label: string;
+            format?: "text" | "number" | "currency" | "date";
+          }>;
+          rows: Array<Record<string, unknown>>;
+        };
+      }): Promise<{ success: boolean; canceled: boolean; filePath: string | null }>;
     };
     products: {
       list(): Promise<ProductApiRecord[]>;

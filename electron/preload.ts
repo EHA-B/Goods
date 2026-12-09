@@ -192,6 +192,21 @@ const stockliteApi = {
       scaleFactor?: number;
     }) =>
       invokeApi("api:system:saveCurrentPageAsPdf", input),
+    exportExcel: (input: {
+      fileName?: string;
+      report: {
+        title: string;
+        generatedAt?: string;
+        summary?: Array<{ label: string; value: string | number }>;
+        columns: Array<{
+          key: string;
+          label: string;
+          format?: "text" | "number" | "currency" | "date";
+        }>;
+        rows: Array<Record<string, unknown>>;
+      };
+    }) =>
+      invokeApi("api:system:exportExcel", input),
   },
   license: {
     getDeviceId: () => invokeApi("api:license:getDeviceId"),

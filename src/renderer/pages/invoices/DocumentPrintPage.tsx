@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, FileDown, LoaderCircle, Printer, RotateCcw } from "lucide-react";
+import { CalendarDays, FileDown, FileSpreadsheet, LoaderCircle, Printer, RotateCcw } from "lucide-react";
 import { useParams } from "react-router-dom";
 
 import {
@@ -17,6 +17,14 @@ import PrintSettingsToolbar, {
 } from "../../components/invoices/PrintSettingsToolbar";
 import { getArabicErrorMessage } from "../../lib/errorNormalizer";
 import { notifyError, notifySuccess } from "../../lib/notifications";
+import {
+  buildPartyBalanceSummary,
+  exportPartyBalancesExcel,
+  getPartyBalanceState,
+  type PartyBalanceFilter,
+  type PartyBalanceSort,
+  type PartyStateFilter,
+} from "../../lib/partyBalances";
 import { PATHS } from "../../routes/path";
 
 import {
@@ -320,6 +328,9 @@ export default function DocumentPrintPage({
   const [savingPdf, setSavingPdf] =
     useState(false);
 
+  const [exportingExcel, setExportingExcel] =
+    useState(false);
+
   /** Optional statement period (customer / supplier statements only). */
   const [fromDate, setFromDate] =
     useState("");
@@ -328,9 +339,9 @@ export default function DocumentPrintPage({
     useState("");
 
   /** Optional sort & filter for full customer/supplier balance sheets. */
-  const [balanceSort, setBalanceSort] = useState<"name" | "id" | "balance">("name");
-  const [balanceFilter, setBalanceFilter] = useState<"all" | "non_zero" | "debit" | "credit">("all");
-  const [partyStateFilter, setPartyStateFilter] = useState<"all" | "normal" | "temporary">("all");
+  const [balanceSort, setBalanceSort] = useState<PartyBalanceSort>("name");
+  const [balanceFilter, setBalanceFilter] = useState<PartyBalanceFilter>("all");
+  const [partyStateFilter, setPartyStateFilter] = useState<PartyStateFilter>("all");
 
   const {
     printers,
@@ -549,6 +560,27 @@ export default function DocumentPrintPage({
     }
   };
 
+  const saveExcel = async () => {
+    if (!isBalancesSheet) return;
+    try {
+      setExportingExcel(true);
+      const result = await exportPartyBalancesExcel({
+        parties: (data as PartyBalancesDocument).parties ?? [],
+        partyType: kind === "customers_balances" ? "customer" : "supplier",
+        sortBy: balanceSort,
+        filterBy: balanceFilter,
+        partyStateFilter,
+      });
+      if (result && !result.canceled) {
+        notifySuccess("تم تصدير ملف Excel بنجاح");
+      }
+    } catch (err: unknown) {
+      notifyError(getArabicErrorMessage(err, "تعذر تصدير ملف Excel"));
+    } finally {
+      setExportingExcel(false);
+    }
+  };
+
   const backTo =
     kind === "customers_balances"
       ? PATHS.CUSTOMERS
@@ -599,6 +631,27 @@ export default function DocumentPrintPage({
                   ? "جاري الحفظ..."
                   : "حفظ PDF"}
               </Button>
+
+              {isBalancesSheet && (
+                <Button
+                  variant="secondary"
+                  startIcon={
+                    exportingExcel ? (
+                      <LoaderCircle size={17} className="animate-spin" />
+                    ) : (
+                      <FileSpreadsheet size={17} />
+                    )
+                  }
+                  disabled={exportingExcel}
+                  onClick={() =>
+                    void saveExcel()
+                  }
+                >
+                  {exportingExcel
+                    ? "جاري التصدير..."
+                    : "تصدير Excel"}
+                </Button>
+              )}
             </div>
           }
         />
@@ -931,25 +984,6 @@ const Meta = ({
   </section>
 );
 
-function getPartyBalanceState(
-  balance: number,
-  partyType: "customer" | "supplier",
-): { code: "debit" | "credit" | "balanced"; label: "عليه" | "له" | "متوازن" } {
-  if (Math.abs(balance) < 0.005) {
-    return { code: "balanced", label: "متوازن" };
-  }
-  if (partyType === "customer") {
-    // Customer: positive balance means customer owes us ("عليه"), negative means credit to customer ("له")
-    return balance > 0
-      ? { code: "debit", label: "عليه" }
-      : { code: "credit", label: "له" };
-  }
-  // Supplier: positive balance means payable to supplier ("له"), negative means advance on supplier ("عليه")
-  return balance > 0
-    ? { code: "credit", label: "له" }
-    : { code: "debit", label: "عليه" };
-}
-
 function PartyBalancesSheet({
   d,
   partyType,
@@ -959,55 +993,25 @@ function PartyBalancesSheet({
 }: {
   d: PartyBalancesDocument;
   partyType: "customer" | "supplier";
-  sortBy: "name" | "id" | "balance";
-  filterBy: "all" | "non_zero" | "debit" | "credit";
-  partyStateFilter: "all" | "normal" | "temporary";
+  sortBy: PartyBalanceSort;
+  filterBy: PartyBalanceFilter;
+  partyStateFilter: PartyStateFilter;
 }) {
-  const rows = useMemo(() => {
-    const rawList = Array.isArray(d.parties) ? d.parties : [];
-
-    const mapped = rawList.map((party) => {
-      const numericBalance = Number(party.balance ?? 0);
-      const state = getPartyBalanceState(numericBalance, partyType);
-      return {
-        id: Number(party.id),
-        name: String(party.name ?? "—"),
-        isActive: Boolean(party.isActive),
-        balance: numericBalance,
-        absBalance: Math.abs(numericBalance),
-        stateCode: state.code,
-        stateLabel: state.label,
-      };
-    });
-
-    const filtered = mapped.filter((row) => {
-      if (partyStateFilter === "normal" && !row.isActive) return false;
-      if (partyStateFilter === "temporary" && row.isActive) return false;
-      if (filterBy === "non_zero") return row.stateCode !== "balanced";
-      if (filterBy === "debit") return row.stateCode === "debit";
-      if (filterBy === "credit") return row.stateCode === "credit";
-      return true;
-    });
-
-    return [...filtered].sort((a, b) => {
-      if (sortBy === "id") return a.id - b.id;
-      if (sortBy === "balance") return b.absBalance - a.absBalance || a.name.localeCompare(b.name, "ar");
-      return a.name.localeCompare(b.name, "ar");
-    });
-  }, [d.parties, partyType, sortBy, filterBy, partyStateFilter]);
+  const { rows, totalDebit, totalCredit } = useMemo(
+    () =>
+      buildPartyBalanceSummary(d.parties, {
+        partyType,
+        sortBy,
+        filterBy,
+        partyStateFilter,
+      }),
+    [d.parties, partyType, sortBy, filterBy, partyStateFilter],
+  );
 
   // Split ordered rows sequentially into 2 side-by-side tables on the same page
   const half = Math.ceil(rows.length / 2);
   const rightRows = rows.slice(0, half);
   const leftRows = rows.slice(half);
-
-  const totalDebit = rows
-    .filter((r) => r.stateCode === "debit")
-    .reduce((sum, r) => sum + r.absBalance, 0);
-
-  const totalCredit = rows
-    .filter((r) => r.stateCode === "credit")
-    .reduce((sum, r) => sum + r.absBalance, 0);
 
   const renderTable = (
     slice: typeof rows,

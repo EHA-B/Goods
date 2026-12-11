@@ -149,6 +149,8 @@ const stockliteApi = {
     supplierStatement: (id: number, range?: { fromDate?: string; toDate?: string }) => invokeApi("api:print:supplierStatement", id, range),
     cashboxStatement: (id: number) => invokeApi("api:print:cashboxStatement", id),
     consignment: (id: number) => invokeApi("api:print:consignment", id),
+    partyBalances: (kind: "customer" | "supplier", options?: { asOfDate?: string }) =>
+      invokeApi("api:print:partyBalances", kind, options),
   },
   dashboard: { get: () => invokeApi("api:dashboard:get") },
   auth: {

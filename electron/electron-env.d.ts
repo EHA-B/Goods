@@ -516,6 +516,10 @@ interface Window {
       supplierStatement(id: number, range?: { fromDate?: string; toDate?: string }): Promise<unknown>;
       cashboxStatement(id: number): Promise<unknown>;
       consignment(id: number): Promise<unknown>;
+      partyBalances(
+        kind: "customer" | "supplier",
+        options?: { asOfDate?: string },
+      ): Promise<PartyApiRecord[]>;
     };
     dashboard: {
       get(): Promise<DashboardApiData>;

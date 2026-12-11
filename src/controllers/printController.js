@@ -87,6 +87,90 @@ class PrintController {
     return this.getPartyStatement('supplier', id, range);
   }
 
+  async getPartyBalances(kind, options = {}) {
+    if (kind !== 'customer' && kind !== 'supplier') {
+      throw Object.assign(new Error('Invalid party kind'), { code: 'VALIDATION_ERROR' });
+    }
+    const db = await dbmanager.init();
+    const customer = kind === 'customer';
+    const partyTable = customer ? 'customers' : 'suppliers';
+    const invoiceTable = customer ? 'sale_invoices' : 'purchase_invoices';
+    const partyKey = customer ? 'customer_id' : 'supplier_id';
+    await ensurePartyInitialBalanceColumn(db, partyTable);
+
+    const parties = await all(db, `SELECT * FROM ${partyTable} ORDER BY id DESC`);
+    const asOfDate = isIsoDate(options?.asOfDate) ? options.asOfDate : null;
+    if (!asOfDate) {
+      return parties;
+    }
+
+    const invoices = await all(
+      db,
+      `SELECT id, ${partyKey} AS party_id, invoice_number, invoice_date, total,
+        COALESCE(exchange_rate, 1) AS exchange_rate,
+        total * COALESCE(exchange_rate, 1) AS amount_base,
+        status, updated_at, notes
+       FROM ${invoiceTable}
+       WHERE ${partyKey} IS NOT NULL
+       ORDER BY invoice_date, id`,
+    );
+
+    const payments = await all(
+      db,
+      `SELECT id, party_type, party_id, payment_type, amount, amount_base,
+        COALESCE(exchange_rate, 1) AS exchange_rate,
+        payment_date, status, reversed_payment_id, notes
+       FROM payments
+       WHERE (party_type = ? OR (party_type IS NULL AND payment_type IN (?, ?)))
+         AND party_id IS NOT NULL
+       ORDER BY payment_date, id`,
+      [kind, customer ? 'sale' : 'purchase', customer ? 'sale_reversal' : 'purchase_reversal'],
+    );
+
+    const settlements = customer
+      ? []
+      : await all(
+          db,
+          `SELECT cs.*, pi.supplier_id AS party_id
+           FROM consignment_settlements cs
+           JOIN purchase_invoices pi ON pi.id = cs.purchase_invoice_id
+           WHERE pi.supplier_id IS NOT NULL`,
+        );
+
+    const groupByParty = (rows) => {
+      const map = new Map();
+      for (const row of rows) {
+        const key = Number(row.party_id);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(row);
+      }
+      return map;
+    };
+
+    const invoicesByParty = groupByParty(invoices);
+    const paymentsByParty = groupByParty(payments);
+    const settlementsByParty = groupByParty(settlements);
+
+    return parties.map((party) => {
+      const partyId = Number(party.id);
+      const ledger = buildStatementLedger({
+        kind,
+        party,
+        invoices: invoicesByParty.get(partyId) || [],
+        payments: paymentsByParty.get(partyId) || [],
+        settlements: settlementsByParty.get(partyId) || [],
+        fromDate: null,
+        toDate: asOfDate,
+      });
+      const partyPerspectiveAsOf = Math.round((ledger.ending + ledger.difference) * 100) / 100;
+      const balanceAsOf = Math.round(((customer ? -1 : 1) * partyPerspectiveAsOf) * 100) / 100;
+      return {
+        ...party,
+        balance: Object.is(balanceAsOf, -0) ? 0 : balanceAsOf,
+      };
+    });
+  }
+
   async getCashboxStatement(id) {
     const db = await dbmanager.init();
     const cashbox = await get(db, `SELECT * FROM cashboxes WHERE id=?`, [id]);

@@ -1335,6 +1335,7 @@ ipcMain.handle('api:print:customerStatement', async (_event,id,range)=>{ try{ret
 ipcMain.handle('api:print:supplierStatement', async (_event,id,range)=>{ try{return success(await printController.getSupplierStatement(id,range||{}));}catch(e){return failure(e.code||'PRINT_LOAD_FAILED',e.message,e.details);} });
 ipcMain.handle('api:print:cashboxStatement', async (_event,id)=>{ try{return success(await printController.getCashboxStatement(id));}catch(e){return failure(e.code||'PRINT_LOAD_FAILED',e.message,e.details);} });
 ipcMain.handle('api:print:consignment', async (_event,id)=>{ try{return success(await printController.getConsignmentDocument(id));}catch(e){return failure(e.code||'PRINT_LOAD_FAILED',e.message,e.details);} });
+ipcMain.handle('api:print:partyBalances', async (_event,kind,options)=>{ try{return success(await printController.getPartyBalances(kind,options||{}));}catch(e){return failure(e.code||'PRINT_LOAD_FAILED',e.message,e.details);} });
 
 /** Reports endpoints. */
 ipcMain.handle('api:report:options', async () => {

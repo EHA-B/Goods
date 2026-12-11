@@ -21,6 +21,7 @@ import {
 
 import { useNavigate } from "react-router-dom";
 
+import PartyBalancesExportDialog from "../../components/common/PartyBalancesExportDialog";
 import TableFooter from "../../components/common/TableFooter";
 import CustomersTable from "../../components/customers/CustomersTable";
 import CustomersToolbar from "../../components/customers/CustomersToolbar";
@@ -36,7 +37,6 @@ import {
 
 import { PATHS } from "../../routes/path";
 import { RECORDS_PAGE_SIZE, useClientPagination } from "../../lib/pagination";
-import { exportPartyBalancesExcel } from "../../lib/partyBalances";
 
 import {
   customersService,
@@ -78,8 +78,8 @@ export default function CustomersPage() {
   ] = useState(false);
 
   const [
-    isExportingExcel,
-    setIsExportingExcel,
+    isExportDialogOpen,
+    setIsExportDialogOpen,
   ] = useState(false);
 
   const [
@@ -181,26 +181,6 @@ export default function CustomersPage() {
     setStatusFilter("all");
   }
 
-  async function handleExportBalancesExcel() {
-    try {
-      setIsExportingExcel(true);
-      const result = await exportPartyBalancesExcel({
-        parties: customers,
-        partyType: "customer",
-      });
-      if (result && !result.canceled) {
-        notifySuccess("تم تصدير كشف أرصدة العملاء إلى Excel بنجاح");
-      }
-    } catch (error) {
-      notifyError(error, {
-        title: "تعذر تصدير ملف Excel",
-        fallback: "تعذر تصدير كشف أرصدة العملاء إلى Excel.",
-      });
-    } finally {
-      setIsExportingExcel(false);
-    }
-  }
-
   async function handleConfirmDelete() {
     if (!customerToDelete) {
       return;
@@ -272,11 +252,9 @@ export default function CustomersPage() {
               startIcon={
                 <FileSpreadsheet size={17} />
               }
-              isLoading={isExportingExcel}
-              loadingText="جاري التصدير..."
               disabled={isLoading || customers.length === 0}
               onClick={() =>
-                void handleExportBalancesExcel()
+                setIsExportDialogOpen(true)
               }
             >
               تصدير الأرصدة Excel
@@ -463,6 +441,12 @@ export default function CustomersPage() {
         onConfirm={() =>
           void handleConfirmDelete()
         }
+      />
+
+      <PartyBalancesExportDialog
+        open={isExportDialogOpen}
+        partyType="customer"
+        onClose={() => setIsExportDialogOpen(false)}
       />
     </>
   );

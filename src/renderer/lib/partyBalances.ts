@@ -133,6 +133,7 @@ export async function exportPartyBalancesExcel(options: {
   sortBy?: PartyBalanceSort;
   filterBy?: PartyBalanceFilter;
   partyStateFilter?: PartyStateFilter;
+  asOfDate?: string;
 }) {
   const exporter = window.stockliteApi?.system?.exportExcel;
   if (!exporter) {
@@ -145,6 +146,7 @@ export async function exportPartyBalancesExcel(options: {
     sortBy = "name",
     filterBy = "all",
     partyStateFilter = "all",
+    asOfDate,
   } = options;
 
   const { rows, totalDebit, totalCredit, netDiff, netLabel } =
@@ -157,14 +159,22 @@ export async function exportPartyBalancesExcel(options: {
 
   const title =
     partyType === "customer"
-      ? "سجل أرصدة حسابات العملاء"
+      ? "سجل أرصدة حسابات الزبائن"
       : "سجل أرصدة حسابات الموردين";
 
   const summary: Array<{ label: string; value: string | number }> = [
+    ...(asOfDate
+      ? [
+          {
+            label: "الأرصدة حتى تاريخ",
+            value: asOfDate,
+          },
+        ]
+      : []),
     {
       label:
         partyType === "customer"
-          ? "إجمالي عدد العملاء"
+          ? "إجمالي عدد الزبائن"
           : "إجمالي عدد الموردين",
       value: rows.length.toLocaleString("en-US"),
     },
@@ -172,7 +182,7 @@ export async function exportPartyBalancesExcel(options: {
       ? [
           {
             label:
-              partyType === "customer" ? "حالة العميل" : "حالة المورد",
+              partyType === "customer" ? "نوع الزبون" : "نوع المورد",
             value: partyStateFilter === "normal" ? "طبيعي" : "دوّار",
           },
         ]
@@ -199,10 +209,10 @@ export async function exportPartyBalancesExcel(options: {
     },
   ];
 
-  const today = new Date().toISOString().slice(0, 10);
+  const dateSuffix = asOfDate || new Date().toISOString().slice(0, 10);
 
   return exporter({
-    fileName: `${title} ${today}`,
+    fileName: `${title} ${dateSuffix}`,
     report: {
       title,
       generatedAt: new Date().toISOString(),
@@ -211,7 +221,7 @@ export async function exportPartyBalancesExcel(options: {
         { key: "index", label: "#", format: "number" },
         {
           key: "id",
-          label: partyType === "customer" ? "رقم العميل" : "رقم المورد",
+          label: partyType === "customer" ? "رقم الزبون" : "رقم المورد",
           format: "number",
         },
         { key: "name", label: "الاسم", format: "text" },
@@ -233,5 +243,31 @@ export async function exportPartyBalancesExcel(options: {
         balanceState: row.stateLabel,
       })),
     },
+  });
+}
+
+export async function fetchAndExportPartyBalancesExcel(options: {
+  partyType: PartyType;
+  asOfDate?: string;
+  partyStateFilter?: PartyStateFilter;
+  sortBy?: PartyBalanceSort;
+  filterBy?: PartyBalanceFilter;
+}) {
+  const { partyType, asOfDate, partyStateFilter, sortBy, filterBy } = options;
+  const loader = window.stockliteApi?.printDocuments?.partyBalances;
+  if (!loader) {
+    throw new Error("واجهة تحميل الأرصدة غير متاحة.");
+  }
+
+  const normalizedDate = asOfDate?.trim() || undefined;
+  const parties = await loader(partyType, { asOfDate: normalizedDate });
+
+  return exportPartyBalancesExcel({
+    parties,
+    partyType,
+    asOfDate: normalizedDate,
+    partyStateFilter,
+    sortBy,
+    filterBy,
   });
 }

@@ -53,13 +53,11 @@ export default function PrintableInvoice(props: Props) {
     <tr className={grand ? "reference-grand" : undefined}>
       <td>{referenceNumber(model.subtotal)}</td>
       <td className="reference-description">مجموع</td>
+      <td>{referenceNumber(model.grossTotal, 2)}</td>
       {/* Ordinary invoices do not store a separate package count. Leave it blank. */}
       <td />
-      <td>{referenceNumber(model.grossTotal, 2)}</td>
       <td>{referenceNumber(model.netTotal, 2)}</td>
       <td />
-      <td className="reference-expense">{grand ? "المصاريف" : ""}</td>
-      <td>{grand ? referenceNumber(model.expenseTotal) : ""}</td>
     </tr>
   );
 
@@ -95,25 +93,16 @@ export default function PrintableInvoice(props: Props) {
         </div>
         <table className="reference-table reference-consignment-table">
           <colgroup>{standardInvoiceColumnWidths.map((width, index) => <col key={index} style={{width: `${width}%`}} />)}</colgroup>
-          <thead><tr>{standardInvoiceColumns.map((heading, index) => <th key={index} className={index === 6 ? "reference-expense" : undefined}>{heading}</th>)}</tr></thead>
+          <thead><tr>{standardInvoiceColumns.map((heading, index) => <th key={index}>{heading}</th>)}</tr></thead>
           <tbody>
-            {model.expenses.map((expense, index) => (
-              <tr key={`expense-${index}`}>
-                <td/><td/><td/><td/><td/><td/>
-                <td className="reference-expense">{expense.label}</td><td>{referenceNumber(expense.value)}</td>
-              </tr>
-            ))}
-            {model.expenses.length > 0 && <tr><td/><td className="reference-description">مجموع</td><td/><td/><td/><td/><td className="reference-expense"/><td/></tr>}
             {(props.items.length ? props.items : [null]).map((item, index) => (
               <tr key={`goods-${item?.id ?? "empty"}-${index}`}>
                 <td>{referenceNumber(item?.lineTotal)}</td>
                 <td className="reference-description">{item?.productName}</td>
-                <td/>
                 <td>{referenceNumber(item?.stockWeight, 2)}</td>
+                <td/>
                 <td>{referenceNumber(item?.quantity, 2)}{item?.unit && <small> {item.unit}</small>}</td>
                 <td>{referenceNumber(item?.unitPrice)}</td>
-                <td className="reference-expense">{index === 0 && model.commission !== 0 ? "المعلوم" : ""}</td>
-                <td>{index === 0 && model.commission !== 0 ? referenceNumber(model.commission) : ""}</td>
               </tr>
             ))}
             {totalsRow(false)}
@@ -123,11 +112,13 @@ export default function PrintableInvoice(props: Props) {
             <tr className="reference-result">
               <td className="reference-result-amount"><bdi className="reference-final-amount">{referenceNumber(model.final)}{currency !== "SYP" ? ` ${currency}` : ""}</bdi></td>
               <td colSpan={5} className="reference-result-middle"/>
-              <td colSpan={2} className="reference-cages">عدد الأقفاص</td>
             </tr>
-            <tr className="reference-words"><td colSpan={6}>{amountInArabicWords(model.final, currency)}</td><td colSpan={2}/></tr>
+            <tr className="reference-words"><td colSpan={6}>{amountInArabicWords(model.final, currency)}</td></tr>
           </tfoot>
         </table>
+        {model.expenses.map((expense, index) => (
+          <p key={`expense-line-${index}`}>{expense.label}: {money(expense.value, currency)}</p>
+        ))}
         {model.discount !== 0 && <p>الخصم: {money(model.discount, currency)}</p>}
         {model.tax !== 0 && <p>الضريبة المسجلة: {money(model.tax, currency)}</p>}
         {model.commission !== 0 && <p>المعلوم للبيان — الإجمالي حسب قيمة الفاتورة المسجلة.</p>}

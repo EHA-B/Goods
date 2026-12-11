@@ -246,7 +246,8 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
     document.querySelector("main")?.scrollTo(0, 0);
   };
 
-  const landscape = paperSize === "A5";
+  const isConsignmentPrint = Boolean(purchaseDetails && consignmentDocument);
+  const landscape = isConsignmentPrint;
 
   const print = async () => {
     try {
@@ -301,7 +302,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
   return (
     <div className={`invoice-print-page${landscape ? " invoice-print-page--landscape" : ""}`}>
       <div className="no-print mb-5 space-y-3">
-        <style>{`@page { size: ${paperSize === "A5" ? "210mm 148mm" : "210mm 297mm"}; margin: 0mm; }`}</style>
+        <style>{`@page { size: ${paperSize} ${landscape ? "landscape" : "portrait"}; margin: 0mm; }`}</style>
         <PageHeader
           title="معاينة الفاتورة"
           description="تحكم بإعدادات الطابعة والورق والهوامش مباشرة ثم اطبع الفاتورة بنقرة واحدة."
@@ -367,7 +368,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                 ].join(" ")}
               >
-                {size === "A5" ? "A5 (عرضي)" : size}
+                {isConsignmentPrint ? `${size} (عرضي)` : size}
               </button>
             ))}
           </div>

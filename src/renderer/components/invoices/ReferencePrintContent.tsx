@@ -41,6 +41,7 @@ type ConsignmentItem = {
   resolved_quantity?: number | string | null;
   sales_amount?: number | string | null;
   unit_price?: number | string | null;
+  marketing_price?: number | string | null;
   resolution_policy?: string | null;
   notes?: string | null;
 };

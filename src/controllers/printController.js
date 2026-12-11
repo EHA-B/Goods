@@ -102,7 +102,9 @@ class PrintController {
       LEFT JOIN suppliers s ON s.id=pi.supplier_id LEFT JOIN cashboxes c ON c.id=cs.cashbox_id
       WHERE cs.purchase_invoice_id=? ORDER BY cs.id DESC LIMIT 1`, [purchaseId]);
     if (!settlement) throw Object.assign(new Error('Settlement not found'), {code:'NOT_FOUND'});
-    const items = await all(db, `SELECT csi.*, p.name product_name, pii.stock_weight gross_weight FROM consignment_settlement_items csi
+    const items = await all(db, `SELECT csi.*, p.name product_name, pii.stock_weight gross_weight,
+      COALESCE(pii.estimated_purchase_price, pii.unit_price) marketing_price
+      FROM consignment_settlement_items csi
       LEFT JOIN purchase_invoice_items pii ON pii.id=csi.purchase_invoice_item_id
       LEFT JOIN products p ON p.id=csi.product_id WHERE csi.settlement_id=? ORDER BY csi.id`, [settlement.id]);
     return { settlement, items };

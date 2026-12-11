@@ -272,8 +272,8 @@ export default function DocumentPrintPage({
     kind === "customer" ||
     kind === "supplier";
 
-  const landscapeA5 = isStatement || kind === "consignment";
-  const landscape = landscapeA5 && paperSize === "A5";
+  const isLandscapeDocument = isStatement || kind === "consignment";
+  const landscape = isLandscapeDocument;
 
   const isBalancesSheet =
     kind === "customers_balances" ||
@@ -479,9 +479,9 @@ export default function DocumentPrintPage({
         : undefined;
 
   return (
-    <div className={`invoice-print-page space-y-5${landscape ? " invoice-print-page--landscape" : ""}`}>
-      <div className="no-print space-y-3">
-        <style>{`@page { size: ${paperSize === "A5" ? (landscape ? "210mm 148mm" : "148mm 210mm") : "210mm 297mm"}; margin: 0mm; }`}</style>
+    <div className={`invoice-print-page${landscape ? " invoice-print-page--landscape" : ""}`}>
+      <div className="no-print mb-5 space-y-3">
+        <style>{`@page { size: ${paperSize} ${landscape ? "landscape" : "portrait"}; margin: 0mm; }`}</style>
         <PageHeader
           title={title}
           description="تحكم بإعدادات الطابعة والورق والهوامش مباشرة ثم اطبع المستند أو احفظه بصيغة PDF."
@@ -529,7 +529,7 @@ export default function DocumentPrintPage({
           printers={printers}
           selectedPrinter={selectedPrinter}
           paperSize={paperSize}
-          landscapeA5={landscapeA5}
+          landscapeAll={isLandscapeDocument}
           copies={copies}
           scaleFactor={scaleFactor}
           topMarginMm={topMarginMm}

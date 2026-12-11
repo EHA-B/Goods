@@ -987,6 +987,10 @@ function renderReportHtml(report, printOptions = {}) {
     }
 
     @media print {
+      body,
+      body * {
+        color: #000 !important;
+      }
       .invoice-heading,
       .invoice-footer-grid,
       .section-title,
@@ -1523,6 +1527,84 @@ function resolveSumatraPdfPath() {
   return undefined;
 }
 
+function rotatePdfPagesForPortraitPrint(pdfBuffer, degrees = 90) {
+  try {
+    const raw = pdfBuffer.toString('latin1');
+    const startXrefMatch = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(raw);
+    if (!startXrefMatch) return pdfBuffer;
+    const prevXrefOffset = Number(startXrefMatch[1]);
+    if (!Number.isFinite(prevXrefOffset) || prevXrefOffset <= 0) return pdfBuffer;
+
+    // Only apply incremental update when the PDF uses a classic xref table (Skia/Chromium PDF 1.4).
+    const afterXref = raw.slice(prevXrefOffset, prevXrefOffset + 20);
+    if (!afterXref.startsWith('xref')) return pdfBuffer;
+
+    const trailerIdx = raw.lastIndexOf('trailer');
+    if (trailerIdx < prevXrefOffset) return pdfBuffer;
+    const trailerBlock = raw.slice(trailerIdx, startXrefMatch.index);
+    const sizeMatch = /\/Size\s+(\d+)/.exec(trailerBlock);
+    const rootMatch = /\/Root\s+(\d+\s+\d+\s+R)/.exec(trailerBlock);
+    if (!sizeMatch || !rootMatch) return pdfBuffer;
+
+    const size = Number(sizeMatch[1]);
+    const rootRef = rootMatch[1];
+
+    const objRegex = /(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g;
+    const updatedObjects = [];
+    let match;
+    while ((match = objRegex.exec(raw)) !== null) {
+      const objNum = Number(match[1]);
+      const genNum = Number(match[2]);
+      const body = match[3];
+      if (body.includes('stream')) continue;
+      if (!/\/Type\s*\/Page(?![A-Za-z0-9_])/.test(body)) continue;
+
+      let newBody;
+      if (/\/Rotate\s+-?\d+/.test(body)) {
+        newBody = body.replace(/\/Rotate\s+(-?\d+)/, (_m, existing) => {
+          const next = (((Number(existing) || 0) + degrees) % 360 + 360) % 360;
+          return `/Rotate ${next}`;
+        });
+      } else {
+        const dictEnd = body.lastIndexOf('>>');
+        if (dictEnd === -1) continue;
+        newBody = `${body.slice(0, dictEnd)} /Rotate ${degrees} ${body.slice(dictEnd)}`;
+      }
+      updatedObjects.push({ objNum, genNum, text: `${objNum} ${genNum} obj${newBody}endobj\n` });
+    }
+
+    if (updatedObjects.length === 0) return pdfBuffer;
+
+    const prefix = raw.endsWith('\n') ? '' : '\n';
+    const chunks = [pdfBuffer];
+    if (prefix) chunks.push(Buffer.from(prefix, 'latin1'));
+    let currentOffset = pdfBuffer.length + prefix.length;
+
+    const xrefEntries = [];
+    for (const obj of updatedObjects) {
+      xrefEntries.push({ objNum: obj.objNum, genNum: obj.genNum, offset: currentOffset });
+      const buf = Buffer.from(obj.text, 'latin1');
+      chunks.push(buf);
+      currentOffset += buf.length;
+    }
+
+    const newXrefOffset = currentOffset;
+    xrefEntries.sort((a, b) => a.objNum - b.objNum);
+    let xrefStr = 'xref\n';
+    for (const entry of xrefEntries) {
+      const off = String(entry.offset).padStart(10, '0');
+      const gen = String(entry.genNum).padStart(5, '0');
+      xrefStr += `${entry.objNum} 1\n${off} ${gen} n \n`;
+    }
+    xrefStr += `trailer\n<< /Size ${size} /Root ${rootRef} /Prev ${prevXrefOffset} >>\nstartxref\n${newXrefOffset}\n%%EOF\n`;
+    chunks.push(Buffer.from(xrefStr, 'latin1'));
+
+    return Buffer.concat(chunks);
+  } catch {
+    return pdfBuffer;
+  }
+}
+
 async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, deviceName, copies, scaleFactor, silent, landscape = false }) {
   if (process.platform !== 'win32') return null;
 
@@ -1538,19 +1620,29 @@ async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, de
       landscape,
       scale,
       margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      preferCSSPageSize: true,
+      preferCSSPageSize: false,
     });
+
+    // Windows printer drivers (e.g. HP LaserJet P1005) often ignore SumatraPDF's
+    // DMORIENT_LANDSCAPE flag and shrink a landscape PDF into the center of a
+    // portrait sheet. Pre-rotating the PDF pages 90deg into portrait matches the
+    // physical portrait paper 1:1 so it prints full-size in landscape.
+    const finalPdfBuffer = landscape
+      ? rotatePdfPagesForPortraitPrint(pdfBuffer, 90)
+      : pdfBuffer;
+    const rotatedForPortrait = landscape && finalPdfBuffer !== pdfBuffer;
 
     tempPdfPath = path.join(
       os.tmpdir(),
       `stocklite-print-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`,
     );
-    await writeFile(tempPdfPath, pdfBuffer);
+    await writeFile(tempPdfPath, finalPdfBuffer);
 
     const sumatraPdfPath = resolveSumatraPdfPath();
     const printOpts = {
       paperSize: normalizedSize,
-      orientation: landscape ? 'landscape' : 'portrait',
+      paperKind: normalizedSize === 'A5' ? 11 : 9,
+      orientation: rotatedForPortrait ? 'portrait' : (landscape ? 'landscape' : 'portrait'),
       scale: 'fit',
       copies,
       silent: Boolean(silent),
@@ -1582,7 +1674,7 @@ async function printWebContentsViaPdfOnWindows(webContents, { normalizedSize, de
 async function printWebContentsWithPreferredPrinter(webContents, options = {}) {
   const normalizedSize = String(options?.pageSize || 'A4').toUpperCase() === 'A5' ? 'A5' : 'A4';
   const pageSize = getElectronPageSizeMicrons(normalizedSize);
-  const landscape = normalizedSize === 'A5' && options?.landscape === true;
+  const landscape = options?.landscape === true;
   const copies = Math.max(1, Math.min(99, Math.round(Number(options?.copies) || 1)));
   const scaleFactor = Math.max(50, Math.min(200, Math.round(Number(options?.scaleFactor) || 100)));
   const silent = options?.silent !== undefined ? Boolean(options.silent) : true;
@@ -2738,10 +2830,10 @@ ipcMain.handle('api:system:saveCurrentPageAsPdf', async (event, input = {}) => {
     const pdf = await window.webContents.printToPDF({
       printBackground: true,
       pageSize,
-      landscape: pageSize === 'A5' && input?.landscape === true,
+      landscape: input?.landscape === true,
       scale,
       margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      preferCSSPageSize: true,
+      preferCSSPageSize: false,
     });
     await writeFile(result.filePath, pdf);
     return success({ canceled: false, path: result.filePath });

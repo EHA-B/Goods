@@ -1779,17 +1779,78 @@ html[data-theme="dark"] .bg-gray-300 { background-color:var(--border-strong)!imp
   margin: 5px 0 3px;
 }
 
-/* A5 landscape only on the invoice and statement routes that opt into it.
-   Keep the existing margins, zoom, flow rules and A4/other documents unchanged. */
+/* Landscape sheets (A4 landscape = 297mm x 210mm, A5 landscape = 210mm x 148mm)
+   on routes that opt into landscape mode, with no extra overflow space. */
+.invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--a4 {
+  width: 297mm;
+  max-width: 297mm;
+  height: 210mm;
+}
+.invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--flow.invoice-print-sheet--a4 {
+  width: 297mm;
+  max-width: 297mm;
+  height: auto;
+  min-height: 210mm;
+}
 .invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--a5 {
   width: 210mm;
   max-width: 210mm;
+  height: 148mm;
+}
+.invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--flow.invoice-print-sheet--a5 {
+  width: 210mm;
+  max-width: 210mm;
+  height: auto;
   min-height: 148mm;
 }
 @media print {
+  .invoice-print-page,
+  .app-layout-root,
+  .app-layout-main,
+  .app-layout-content,
+  main {
+    width: 100% !important;
+  }
+  .invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--a4 {
+    width: 100% !important;
+    max-width: 297mm !important;
+    height: 208mm !important;
+    overflow: hidden !important;
+  }
+  .invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--flow.invoice-print-sheet--a4 {
+    width: 100% !important;
+    max-width: 297mm !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
   .invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--a5 {
     width: 100% !important;
     max-width: 210mm !important;
+    height: 146mm !important;
+    overflow: hidden !important;
+  }
+  .invoice-print-page--landscape .invoice-print-sheet.invoice-print-sheet--flow.invoice-print-sheet--a5 {
+    width: 100% !important;
+    max-width: 210mm !important;
+    height: auto !important;
     min-height: 0 !important;
+    overflow: visible !important;
+  }
+  /* Force pure #000 black text across all printed documents for sharp laser output. */
+  html,
+  body,
+  #root,
+  .invoice-print-sheet,
+  .invoice-print-sheet *,
+  .help-article-print-area,
+  .help-article-print-area * {
+    color: #000 !important;
+  }
+  .invoice-print-sheet .invoice-total {
+    background: #e5e7eb !important;
+    color: #000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

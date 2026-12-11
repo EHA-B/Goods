@@ -190,6 +190,7 @@ type PrintSettingsToolbarProps = {
   selectedPrinter: string;
   paperSize: "A4" | "A5";
   landscapeA5?: boolean;
+  landscapeAll?: boolean;
   copies: number;
   scaleFactor: number;
   topMarginMm: number;
@@ -208,6 +209,7 @@ export default function PrintSettingsToolbar({
   selectedPrinter,
   paperSize,
   landscapeA5 = false,
+  landscapeAll = false,
   copies,
   scaleFactor,
   topMarginMm,
@@ -261,7 +263,7 @@ export default function PrintSettingsToolbar({
                 : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
             ].join(" ")}
           >
-            {size === "A5" && landscapeA5 ? "A5 (عرضي)" : size}
+            {landscapeAll || (size === "A5" && landscapeA5) ? `${size} (عرضي)` : size}
           </button>
         ))}
       </div>

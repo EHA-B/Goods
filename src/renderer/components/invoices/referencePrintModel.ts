@@ -18,14 +18,34 @@ export function openConsignmentDocument(details: PurchaseInvoiceDetails): Consig
 
 export function getConsignmentPrintModel(d: ConsignmentDocument) {
   const settlement = d.settlement;
-  let details: { cage_count?: number | null; items?: {purchase_invoice_item_id: number; count?: number | null; gross_weight?: number | null}[] } = {};
+  let details: {
+    cage_count?: number | null;
+    per_item_pricing?: boolean;
+    items?: { purchase_invoice_item_id: number; count?: number | null; gross_weight?: number | null }[];
+  } = {};
   try { details = JSON.parse(settlement.print_details || "{}") || {}; } catch { /* Older records have no extra print data. */ }
+  const totalSold = d.items.reduce((acc, item) => acc + n(item.sold_quantity), 0);
+  const totalSales = d.items.reduce((acc, item) => acc + n(item.sales_amount), 0);
+  const overallUnitPrice = totalSold > 0 ? totalSales / totalSold : null;
+  const isLegacyOverall =
+    details.per_item_pricing === undefined &&
+    d.items.length > 1 &&
+    overallUnitPrice != null &&
+    d.items.every((item) => Math.abs(n(item.sales_amount) - n(item.sold_quantity) * overallUnitPrice) <= 0.02);
+  const useMarketingPrice = details.per_item_pricing === false || isLegacyOverall;
   const rows = d.items.map(item => {
     const saved = (Array.isArray(details.items) ? details.items : []).find(row => row.purchase_invoice_item_id === item.purchase_invoice_item_id);
     const net = item.sold_quantity == null ? null : n(item.sold_quantity);
     const value = n(item.sales_amount);
+    const marketingPrice = item.marketing_price != null && item.marketing_price !== "" ? n(item.marketing_price) : null;
+    const closingPrice = net && net > 0 ? value / net : null;
+    const price = item.unit_price != null
+      ? n(item.unit_price)
+      : useMarketingPrice
+        ? (marketingPrice ?? closingPrice)
+        : (closingPrice ?? marketingPrice);
     return { ...item, count: saved?.count ?? null, gross: saved ? saved.gross_weight ?? null : n(item.gross_weight) > 0 ? n(item.gross_weight) : null,
-      net, value, price: item.unit_price != null ? n(item.unit_price) : net && net > 0 ? value / net : null };
+      net, value, price };
   });
   const sumField = (field: "count" | "gross" | "net") => rows.length && rows.every(row => row[field] != null) ? rows.reduce((acc,row) => acc + n(row[field]),0) : null;
   const expenses = [

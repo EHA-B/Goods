@@ -726,11 +726,11 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                       })()}
                     </FormField>
 
-                    <FormField label="القائم" messageClassName="hidden">
+                    <FormField label="العدد" messageClassName="hidden">
                       <Input
                         type="number"
                         min="0"
-                        step="0.001"
+                        step="any"
                         value={item.stock_weight}
                         placeholder="0"
                         onChange={(e) => updateItem(index, { stock_weight: Number(e.target.value) })}
@@ -786,7 +786,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                   <th className="px-4 py-3 text-right">#</th>
                   <th className="px-4 py-3 text-right">البضاعة</th>
                   <th className="px-4 py-3 text-right">الصافي</th>
-                  <th className="px-4 py-3 text-right">القائم</th>
+                  <th className="px-4 py-3 text-right">العدد</th>
                   <th className="px-4 py-3 text-right">السعر</th>
                   <th className="px-4 py-3 text-right">إجمالي السطر</th>
                   <th className="px-4 py-3 text-right">ملاحظات</th>

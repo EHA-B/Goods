@@ -1216,11 +1216,11 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                       />
                     </FormField>
 
-                    <FormField label="القائم" messageClassName="hidden">
+                    <FormField label="العدد" messageClassName="hidden">
                       <Input
                         type="number"
                         min="0"
-                        step="0.001"
+                        step="any"
                         value={item.stock_weight}
                         placeholder="0"
                         onChange={(e) =>
@@ -1424,7 +1424,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                   <th className="px-4 py-3 text-center">#</th>
                   <th className="px-4 py-3 text-center">البضاعة</th>
                   <th className="px-4 py-3 text-center">الصافي</th>
-                  <th className="px-4 py-3 text-center">القائم</th>
+                  <th className="px-4 py-3 text-center">العدد</th>
                   <th className="px-4 py-3 text-center">{isConsignment ? "سعر التسويق" : "السعر"}</th>
                   <th className="px-4 py-3 text-center">إجمالي السطر</th>
                   <th className="px-4 py-3 text-center">ملاحظات</th>

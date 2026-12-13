@@ -115,7 +115,7 @@ export function Consignment({d}: {d: ConsignmentDocument}) {
   const settlement = d.settlement;
   const currency = settlement.currency || "SYP";
   const { details, rows, sumField, expenses, deduction, total, final, prepaid } = getConsignmentPrintModel(d);
-  const totalsRow = (grand: boolean) => <tr className={grand ? "reference-grand" : ""}><td>{referenceNumber(total)}</td><td className="reference-description">مجموع</td><td>{referenceNumber(sumField("count"))}</td><td>{referenceNumber(sumField("gross"),2)}</td><td>{referenceNumber(sumField("net"),2)}</td><td/><td className="reference-expense">{grand ? (expenses.some(e => e.label.includes("علينا")) ? "المصاريف المحسومة" : "المصاريف") : ""}</td><td>{grand ? referenceNumber(deduction) : ""}</td></tr>;
+  const totalsRow = (grand: boolean) => <tr className={grand ? "reference-grand" : ""}><td>{referenceNumber(total)}</td><td className="reference-description">مجموع</td><td>{referenceNumber(sumField("count"))}</td><td>{referenceNumber(sumField("gross"))}</td><td>{referenceNumber(sumField("net"))}</td><td/><td className="reference-expense">{grand ? (expenses.some(e => e.label.includes("علينا")) ? "المصاريف المحسومة" : "المصاريف") : ""}</td><td>{grand ? referenceNumber(deduction) : ""}</td></tr>;
   return <section className="reference-document-body">
     <div className="reference-party-line"><div><span>المطلوب إلى السيد: </span><strong>{settlement.supplier_name || ""} المحترم</strong></div><div>رقم <i/></div><div>مع السائق <i/></div></div>
     <table className="reference-table reference-consignment-table">
@@ -126,7 +126,7 @@ export function Consignment({d}: {d: ConsignmentDocument}) {
         {expenses.length>0 && <tr><td/><td className="reference-description">مجموع</td><td/><td/><td/><td/><td className="reference-expense"/><td/></tr>}
         {(rows.length ? rows : [null]).map((row,i)=><tr key={`goods-${i}`}>
           <td>{referenceNumber(row?.value)}</td><td className="reference-description">{row?.product_name}</td><td>{referenceNumber(row?.count)}</td>
-          <td>{referenceNumber(row?.gross,2)}</td><td>{referenceNumber(row?.net,2)}</td><td>{referenceNumber(row?.price)}</td>
+          <td>{referenceNumber(row?.gross)}</td><td>{referenceNumber(row?.net)}</td><td>{referenceNumber(row?.price)}</td>
           <td className="reference-expense">{i===0&&!settlement.pending ? "المعلوم" : ""}</td><td>{i===0&&!settlement.pending ? referenceNumber(settlement.commission_amount) : ""}</td>
         </tr>)}
         {totalsRow(false)}

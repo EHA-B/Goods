@@ -24,8 +24,8 @@ type StandardPrintInput = {
   extraAmounts?: Expense[];
 };
 
-export const standardInvoiceColumns = ["القيمة", "البضاعة", "العدد", "القائم", "الصافي", "السعر"];
-export const standardInvoiceColumnWidths = [22, 24, 14, 11, 15, 14];
+export const standardInvoiceColumns = ["القيمة", "البضاعة", "العدد", "الصافي", "السعر", "ملاحظات"];
+export const standardInvoiceColumnWidths = [20, 22, 10, 14, 14, 20];
 
 const number = (value: unknown) => {
   const result = Number(value ?? 0);

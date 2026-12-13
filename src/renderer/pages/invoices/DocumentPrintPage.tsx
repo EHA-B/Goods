@@ -1337,7 +1337,7 @@ function Statement({d}: {d: StatementDocument}) {
         <tr><td>{rowMoney(openingCredit)}</td><td>{rowMoney(openingDebit)}</td><td colSpan={2} className="reference-description">رصيد بداية الكشف أو رصيد مدور</td><td/><td/><td/><td/><td/></tr>
         {d.rows.map(row => <tr key={row.key}>
           <td className="reference-money">{rowMoney(Math.max(0,row.delta))}</td><td className="reference-money">{rowMoney(Math.max(0,-row.delta))}</td>
-          <td className="reference-description">{row.description}</td><td>{referenceNumber(row.count)}</td><td>{referenceNumber(row.gross,2)}</td><td>{referenceNumber(row.net,2)}</td>
+          <td className="reference-description">{row.description}</td><td>{referenceNumber(row.count)}</td><td>{referenceNumber(row.gross)}</td><td>{referenceNumber(row.net)}</td>
           <td>{referenceNumber(row.price)}{row.price != null && row.price_currency && row.price_currency !== "SYP" ? ` ${row.price_currency}` : ""}</td>
           <td><bdi>{row.date.replace(/-/g,"/")}</bdi></td><td><bdi>{row.reference}</bdi></td>
         </tr>)}

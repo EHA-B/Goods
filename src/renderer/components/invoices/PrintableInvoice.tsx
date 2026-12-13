@@ -53,10 +53,9 @@ export default function PrintableInvoice(props: Props) {
     <tr className={grand ? "reference-grand" : undefined}>
       <td>{referenceNumber(model.subtotal)}</td>
       <td className="reference-description">مجموع</td>
-      <td>{referenceNumber(model.grossTotal, 2)}</td>
-      {/* Ordinary invoices do not store a separate package count. Leave it blank. */}
+      <td>{model.grossTotal > 0 ? referenceNumber(model.grossTotal) : ""}</td>
+      <td>{referenceNumber(model.netTotal)}</td>
       <td />
-      <td>{referenceNumber(model.netTotal, 2)}</td>
       <td />
     </tr>
   );
@@ -99,10 +98,10 @@ export default function PrintableInvoice(props: Props) {
               <tr key={`goods-${item?.id ?? "empty"}-${index}`}>
                 <td>{referenceNumber(item?.lineTotal)}</td>
                 <td className="reference-description">{item?.productName}</td>
-                <td>{referenceNumber(item?.stockWeight, 2)}</td>
-                <td/>
-                <td>{referenceNumber(item?.quantity, 2)}{item?.unit && <small> {item.unit}</small>}</td>
+                <td>{item?.stockWeight && item.stockWeight > 0 ? referenceNumber(item.stockWeight) : ""}</td>
+                <td>{referenceNumber(item?.quantity)}{item?.unit && <small> {item.unit}</small>}</td>
                 <td>{referenceNumber(item?.unitPrice)}</td>
+                <td className="reference-description">{[item?.notes, item?.batchCode].filter(Boolean).join(" — ")}</td>
               </tr>
             ))}
             {totalsRow(false)}
@@ -124,9 +123,6 @@ export default function PrintableInvoice(props: Props) {
         {model.commission !== 0 && <p>المعلوم للبيان — الإجمالي حسب قيمة الفاتورة المسجلة.</p>}
         <p>المبلغ المدفوع: {money(model.paid, currency)} — المبلغ المتبقي: {money(model.remaining, currency)}</p>
         {currency !== "SYP" && <p>سعر الصرف: 1 {currency} = {referenceNumber(props.exchangeRate)} SYP — القيمة بالعملة الأساسية: {money(Number(props.totalBase ?? 0), "SYP")}</p>}
-        {props.items.filter(item => item.notes || item.batchCode).map((item, index) =>
-          <p key={`item-note-${item.id}-${index}`}>{item.productName}: {[item.notes, item.batchCode].filter(Boolean).join(" — ")}</p>
-        )}
         {props.notes && <p>ملاحظات: {props.notes}</p>}
         {props.company.invoiceFooter && <p>{props.company.invoiceFooter}</p>}
       </section>

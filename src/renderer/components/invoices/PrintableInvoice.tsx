@@ -14,6 +14,7 @@ type Props = {
   title: string;
   invoiceNumber: string;
   invoiceDate: string;
+  grossWeight?: number | null;
   partyLabel: string;
   partyName: string;
   statusLabel: string;
@@ -78,9 +79,15 @@ export default function PrintableInvoice(props: Props) {
           <dl>
             <div><dt>رقم الفاتورة</dt><dd><bdi>{props.invoiceNumber}</bdi></dd></div>
             <div><dt>تاريخ الإصدار</dt><dd>{date(props.invoiceDate)}</dd></div>
-            {(props.edited || props.statusLabel === "ملغاة" || props.statusLabel === "مسودة") &&
-              <div><dt>الحالة</dt><dd>{props.statusLabel}{props.edited ? " — معدلة" : ""}</dd></div>}
+            {/* {(props.edited || props.statusLabel === "ملغاة" || props.statusLabel === "مسودة") &&
+              <div><dt>الحالة</dt><dd>{props.statusLabel}{props.edited ? " — معدلة" : ""}</dd></div>} */}
           </dl>
+          {props.grossWeight != null && Number(props.grossWeight) > 0 && (
+            <div className="reference-gross-weight">
+              <span>قائم:</span>
+              <strong><bdi>{referenceNumber(props.grossWeight)}</bdi></strong>
+            </div>
+          )}
         </div>
       </header>
       <h2 className="reference-invoice-title">{props.title}</h2>
@@ -110,7 +117,8 @@ export default function PrintableInvoice(props: Props) {
             {totalsRow(true)}
             <tr className="reference-result">
               <td className="reference-result-amount"><bdi className="reference-final-amount">{referenceNumber(model.final)}{currency !== "SYP" ? ` ${currency}` : ""}</bdi></td>
-              <td colSpan={5} className="reference-result-middle"/>
+              <td colSpan={2} className="reference-result-middle"/>
+              <td colSpan={3} className="reference-result-notes">{props.notes ? <><strong>ملاحظات: </strong>{props.notes}</> : null}</td>
             </tr>
             <tr className="reference-words"><td colSpan={6}>{amountInArabicWords(model.final, currency)}</td></tr>
           </tfoot>
@@ -123,7 +131,6 @@ export default function PrintableInvoice(props: Props) {
         {model.commission !== 0 && <p>المعلوم للبيان — الإجمالي حسب قيمة الفاتورة المسجلة.</p>}
         <p>المبلغ المدفوع: {money(model.paid, currency)} — المبلغ المتبقي: {money(model.remaining, currency)}</p>
         {currency !== "SYP" && <p>سعر الصرف: 1 {currency} = {referenceNumber(props.exchangeRate)} SYP — القيمة بالعملة الأساسية: {money(Number(props.totalBase ?? 0), "SYP")}</p>}
-        {props.notes && <p>ملاحظات: {props.notes}</p>}
         {props.company.invoiceFooter && <p>{props.company.invoiceFooter}</p>}
       </section>
     </article>

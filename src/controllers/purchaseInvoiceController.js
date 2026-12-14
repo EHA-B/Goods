@@ -20,6 +20,7 @@ const {
     normalizeAmount,
     normalizeWeight,
     ensureStockWeightColumn,
+    ensureInvoiceGrossWeightColumn,
     calculateInvoiceTotals,
     calculatePaymentState,
     generateInvoiceNumber,
@@ -277,6 +278,7 @@ class PurchaseInvoiceController {
             initial_payment,
             currency,
             exchange_rate,
+            gross_weight,
         } = input ?? {};
 
         if (!supplier_id) throw { code: 'SUPPLIER_NOT_FOUND', message: 'supplier_id مطلوب' };
@@ -287,6 +289,7 @@ class PurchaseInvoiceController {
 
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'purchase_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'purchase_invoices');
 
         try {
             await dbRun(db, 'BEGIN TRANSACTION');
@@ -362,16 +365,20 @@ class PurchaseInvoiceController {
             const status = 'confirmed';
             const invoiceCurrency = normalizeCurrency(currency);
             const invoiceRate = normalizeExchangeRate(invoiceCurrency, exchange_rate);
+            const normalizedGrossWeight =
+                gross_weight !== undefined && gross_weight !== null && gross_weight !== '' && Number(gross_weight) > 0
+                    ? normalizeWeight(gross_weight, 'قائم')
+                    : null;
             const { lastID: invoiceId } = await dbRun(db,
                 `INSERT INTO purchase_invoices
                    (invoice_number, supplier_id, invoice_type, invoice_date,
                     subtotal, discount, discount_amount, tax, total, paid_amount, remaining_amount, status, notes,
-                    currency, exchange_rate, transport_cost, emptying_cost, transport_cost_bearer, emptying_cost_bearer,
+                    currency, exchange_rate, gross_weight, transport_cost, emptying_cost, transport_cost_bearer, emptying_cost_bearer,
                     settlement_status, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'), datetime('now'))`,
+                 VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', datetime('now'), datetime('now'))`,
                 [invNumber, supplier_id, invoice_type, validatedDate,
                  subtotal, discountAmount, discountAmount, totalAmount, totalAmount, status, notes ?? null,
-                 invoiceCurrency, invoiceRate, normalizedTransportCost, normalizedEmptyingCost, normalizedTransportBearer, normalizedEmptyingBearer]
+                 invoiceCurrency, invoiceRate, normalizedGrossWeight, normalizedTransportCost, normalizedEmptyingCost, normalizedTransportBearer, normalizedEmptyingBearer]
             );
 
             // 7. Insert items + add directly to unified product stock pool + record stock movements
@@ -554,6 +561,7 @@ class PurchaseInvoiceController {
 
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'purchase_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'purchase_invoices');
 
         try {
             await dbRun(db, 'BEGIN TRANSACTION');
@@ -678,6 +686,7 @@ class PurchaseInvoiceController {
             items,
             currency,
             exchange_rate,
+            gross_weight,
         } = input ?? {};
         if (!supplier_id) throw { code: 'SUPPLIER_NOT_FOUND', message: 'المورد مطلوب' };
         if (!Array.isArray(items) || items.length === 0) throw { code: 'PURCHASE_ITEM_INVALID', message: 'يجب إضافة صنف واحد على الأقل' };
@@ -685,6 +694,7 @@ class PurchaseInvoiceController {
         const db = await dbmanager.init();
         await ensureInvoiceEditAuditColumns(db);
         await ensureStockWeightColumn(db, 'purchase_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'purchase_invoices');
         try {
             await dbRun(db, 'BEGIN TRANSACTION');
             const oldInvoice = await dbGet(db, 'SELECT * FROM purchase_invoices WHERE id = ?', [id]);
@@ -869,13 +879,20 @@ class PurchaseInvoiceController {
                 );
             }
 
+            const normalizedGrossWeight =
+                gross_weight === undefined
+                    ? (oldInvoice.gross_weight ?? null)
+                    : (gross_weight !== null && gross_weight !== '' && Number(gross_weight) > 0
+                        ? normalizeWeight(gross_weight, 'قائم')
+                        : null);
+
             await dbRun(
                 db,
                 `UPDATE purchase_invoices
                  SET invoice_number = ?, supplier_id = ?, invoice_type = ?, invoice_date = ?,
                      subtotal = ?, discount = ?, discount_amount = ?,
                      transport_cost = ?, emptying_cost = ?, transport_cost_bearer = ?, emptying_cost_bearer = ?,
-                     total = ?, remaining_amount = ?, status = ?, notes = ?, currency = ?, exchange_rate = ?,
+                     total = ?, remaining_amount = ?, status = ?, notes = ?, currency = ?, exchange_rate = ?, gross_weight = ?,
                      is_edited = 1, edit_count = COALESCE(edit_count, 0) + 1,
                      last_edited_at = datetime('now'), last_edited_by = ?, updated_at = datetime('now')
                  WHERE id = ?`,
@@ -883,7 +900,7 @@ class PurchaseInvoiceController {
                     invNumber, supplier_id, invoice_type, validatedDate,
                     subtotal, discountAmount, discountAmount,
                     normalizedTransportCost, normalizedEmptyingCost, normalizedTransportBearer, normalizedEmptyingBearer,
-                    totalAmount, remainingAmount, status, notes ?? null, nextCurrency, nextRate,
+                    totalAmount, remainingAmount, status, notes ?? null, nextCurrency, nextRate, normalizedGrossWeight,
                     userId ?? null, id,
                 ]
             );
@@ -961,6 +978,7 @@ class PurchaseInvoiceController {
         if (!id) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'purchase_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'purchase_invoices');
 
         const invoice = await dbGet(db, 'SELECT * FROM purchase_invoices WHERE id = ?', [id]);
         if (!invoice) throw { code: 'NOT_FOUND', message: 'فاتورة الشراء غير موجودة' };
@@ -1211,6 +1229,7 @@ class PurchaseInvoiceController {
         if (!invoiceId) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'purchase_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'purchase_invoices');
         await ensureConsignmentSettlementCostColumns(db);
 
         const invoice = await dbGet(db, 'SELECT * FROM purchase_invoices WHERE id = ?', [invoiceId]);

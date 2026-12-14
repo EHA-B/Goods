@@ -68,6 +68,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
   const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10));
   const [discount, setDiscount] = useState(0);
   const [notes, setNotes] = useState("");
+  const [grossWeight, setGrossWeight] = useState("");
   const [items, setItems] = useState<SaleItemForm[]>([emptyItem()]);
   const [originalEditQtyByProduct, setOriginalEditQtyByProduct] = useState<Record<number, number>>({});
   const [paymentAmount, setPaymentAmount] = useState(0);
@@ -114,6 +115,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
         invoiceDate: data.invoice.invoice_date,
         discount: Number(data.invoice.discount_amount ?? data.invoice.discount ?? 0),
         notes: data.invoice.notes ?? "",
+        grossWeight: data.invoice.gross_weight != null && Number(data.invoice.gross_weight) > 0 ? String(data.invoice.gross_weight) : "",
         currency: data.invoice.currency ?? "SYP",
         exchangeRate: Number(data.invoice.exchange_rate ?? 1),
         items: data.items.map((row: any) => ({
@@ -131,6 +133,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
       setInvoiceDate(source.invoiceDate);
       setDiscount(source.discount);
       setNotes(source.notes);
+      setGrossWeight(source.grossWeight ?? "");
       setCurrency(source.currency);
       setExchangeRate(source.exchangeRate);
       setItems(
@@ -161,6 +164,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
     setInvoiceDate(draft.invoiceDate ?? invoiceDate);
     setDiscount(draft.discount ?? 0);
     setNotes(draft.notes ?? "");
+    setGrossWeight(draft.grossWeight ?? "");
     setItems(
       Array.isArray(draft.items) && draft.items.length > 0
         ? draft.items.map((row: any) => ({
@@ -195,6 +199,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
       invoiceDate,
       discount,
       notes,
+      grossWeight,
       items,
       paymentAmount,
       paymentCashboxId,
@@ -243,6 +248,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
     invoiceDate,
     discount,
     notes,
+    grossWeight,
     items,
     paymentAmount,
     paymentCashboxId,
@@ -491,6 +497,7 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
       invoice_date: invoiceDate,
       discount_amount: discount,
       notes: notes || undefined,
+      gross_weight: grossWeight.trim() !== "" && Number(grossWeight) > 0 ? Number(grossWeight) : null,
       items: items.map((item) => ({
         product_id: item.product_id,
         quantity: item.quantity,
@@ -595,6 +602,17 @@ export default function SaleFormPage({ tabId }: { tabId?: string } = {}) {
                   زبون جديد
                 </Button>
               </div>
+            </FormField>
+            <FormField label="قائم" htmlFor="grossWeight">
+              <Input
+                id="grossWeight"
+                type="number"
+                min="0"
+                step="any"
+                value={grossWeight}
+                placeholder="اختياري — وزن الشحنة الكلي"
+                onChange={(e) => setGrossWeight(e.target.value)}
+              />
             </FormField>
             <FormField label="العملة" required>
               <Select

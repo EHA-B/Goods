@@ -357,6 +357,7 @@ type PurchaseInvoiceRecord = {
   status: InvoiceStatus;
   currency: string;
   exchange_rate: number;
+  gross_weight?: number | null;
   notes: string | null;
   created_at: string | null;
   updated_at: string | null;
@@ -405,6 +406,7 @@ type CreatePurchaseInvoiceInput = {
   initial_payment?: InitialPaymentInput;
   currency?: string;
   exchange_rate?: number;
+  gross_weight?: number | null;
 };
 
 type SaleInvoiceRecord = {
@@ -427,6 +429,7 @@ type SaleInvoiceRecord = {
   status: InvoiceStatus;
   currency: string;
   exchange_rate: number;
+  gross_weight?: number | null;
   notes: string | null;
   created_at: string | null;
   updated_at: string | null;
@@ -464,6 +467,7 @@ type CreateSaleInvoiceInput = {
   initial_payment?: InitialPaymentInput;
   currency?: string;
   exchange_rate?: number;
+  gross_weight?: number | null;
 };
 
 type InvoiceListFilters = {

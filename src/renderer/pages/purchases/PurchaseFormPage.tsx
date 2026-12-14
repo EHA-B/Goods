@@ -122,6 +122,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
   const [emptyingCost, setEmptyingCost] = useState(0);
   const [emptyingCostBearer, setEmptyingCostBearer] = useState<"company" | "supplier">("company");
   const [notes, setNotes] = useState("");
+  const [grossWeight, setGrossWeight] = useState("");
 
   const [items, setItems] = useState<PurchaseItemForm[]>([
     emptyItem(),
@@ -203,14 +204,14 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
     if (!isEdit || !lookups) return;
     purchasesService.getDetails(editingId).then((data) => {
       const draft = consumeInvoiceDraft<any>(draftKey);
-      const source = draft ?? { supplierId: Number(data.invoice.supplier_id), invoiceNumber: data.invoice.invoice_number, invoiceDate: data.invoice.invoice_date, invoiceType: data.invoice.invoice_type, discount: Number(data.invoice.discount_amount ?? data.invoice.discount ?? 0), transportCost: Number((data.invoice as any).transport_cost ?? 0), transportCostBearer: ((data.invoice as any).transport_cost_bearer === "supplier" ? "supplier" : "company"), emptyingCost: Number((data.invoice as any).emptying_cost ?? 0), emptyingCostBearer: ((data.invoice as any).emptying_cost_bearer === "supplier" ? "supplier" : "company"), notes: data.invoice.notes ?? "", currency: data.invoice.currency ?? "SYP", exchangeRate: Number(data.invoice.exchange_rate ?? 1), items: data.items.map((row: any) => ({ product_id: Number(row.product_id), productName: String(row.product_name ?? ""), quantity: Number(row.quantity ?? 1), stock_weight: Number(row.stock_weight ?? 0), purchase_price: Number(row.unit_price ?? 0), estimated_purchase_price: Number(row.estimated_purchase_price ?? row.unit_price ?? 0), notes: String(row.notes ?? "") })) };
-      setSupplierId(source.supplierId); setInvoiceNumber(source.invoiceNumber); setInvoiceDate(source.invoiceDate); setInvoiceType(source.invoiceType); setDiscount(source.discount); setTransportCost(source.transportCost ?? 0); setTransportCostBearer(source.transportCostBearer ?? "company"); setEmptyingCost(source.emptyingCost ?? 0); setEmptyingCostBearer(source.emptyingCostBearer ?? "company"); setNotes(source.notes); setCurrency(source.currency); setExchangeRate(source.exchangeRate); setItems(Array.isArray(source.items) ? source.items.map((row: any) => ({ ...emptyItem(), ...row, stock_weight: Number(row.stock_weight ?? 0), notes: String(row.notes ?? "") })) : [emptyItem()]); setPaymentAmount(0); setExistingPaidAmount(Number(data.invoice.paid_amount ?? 0)); setRestoredDraft(Boolean(draft)); setDraftInitialized(true);
+      const source = draft ?? { supplierId: Number(data.invoice.supplier_id), invoiceNumber: data.invoice.invoice_number, invoiceDate: data.invoice.invoice_date, invoiceType: data.invoice.invoice_type, discount: Number(data.invoice.discount_amount ?? data.invoice.discount ?? 0), transportCost: Number((data.invoice as any).transport_cost ?? 0), transportCostBearer: ((data.invoice as any).transport_cost_bearer === "supplier" ? "supplier" : "company"), emptyingCost: Number((data.invoice as any).emptying_cost ?? 0), emptyingCostBearer: ((data.invoice as any).emptying_cost_bearer === "supplier" ? "supplier" : "company"), notes: data.invoice.notes ?? "", grossWeight: data.invoice.gross_weight != null && Number(data.invoice.gross_weight) > 0 ? String(data.invoice.gross_weight) : "", currency: data.invoice.currency ?? "SYP", exchangeRate: Number(data.invoice.exchange_rate ?? 1), items: data.items.map((row: any) => ({ product_id: Number(row.product_id), productName: String(row.product_name ?? ""), quantity: Number(row.quantity ?? 1), stock_weight: Number(row.stock_weight ?? 0), purchase_price: Number(row.unit_price ?? 0), estimated_purchase_price: Number(row.estimated_purchase_price ?? row.unit_price ?? 0), notes: String(row.notes ?? "") })) };
+      setSupplierId(source.supplierId); setInvoiceNumber(source.invoiceNumber); setInvoiceDate(source.invoiceDate); setInvoiceType(source.invoiceType); setDiscount(source.discount); setTransportCost(source.transportCost ?? 0); setTransportCostBearer(source.transportCostBearer ?? "company"); setEmptyingCost(source.emptyingCost ?? 0); setEmptyingCostBearer(source.emptyingCostBearer ?? "company"); setNotes(source.notes); setGrossWeight(source.grossWeight ?? ""); setCurrency(source.currency); setExchangeRate(source.exchangeRate); setItems(Array.isArray(source.items) ? source.items.map((row: any) => ({ ...emptyItem(), ...row, stock_weight: Number(row.stock_weight ?? 0), notes: String(row.notes ?? "") })) : [emptyItem()]); setPaymentAmount(0); setExistingPaidAmount(Number(data.invoice.paid_amount ?? 0)); setRestoredDraft(Boolean(draft)); setDraftInitialized(true);
     }).catch((err: Error) => setError(getArabicErrorMessage(err, "تعذر تحميل الفاتورة للتعديل")));
   }, [isEdit, editingId, lookups, draftKey]);
 
   useEffect(() => {
     if (isEdit || draftInitialized) return; const draft = isTab ? loadInvoiceDraft<any>(draftKey) : consumeInvoiceDraft<any>(draftKey); if (!draft) { setDraftInitialized(true); return; }
-    setSupplierId(draft.supplierId ?? 0); setInvoiceNumber(draft.invoiceNumber ?? ""); setInvoiceDate(draft.invoiceDate ?? invoiceDate); setInvoiceType(draft.invoiceType ?? "standard"); setDiscount(draft.discount ?? 0); setTransportCost(draft.transportCost ?? 0); setTransportCostBearer(draft.transportCostBearer ?? "company"); setEmptyingCost(draft.emptyingCost ?? 0); setEmptyingCostBearer(draft.emptyingCostBearer ?? "company"); setNotes(draft.notes ?? ""); setItems(Array.isArray(draft.items) && draft.items.length > 0 ? draft.items.map((row: any) => ({ ...emptyItem(), ...row, stock_weight: Number(row.stock_weight ?? 0), notes: String(row.notes ?? "") })) : [emptyItem()]); setPaymentAmount(draft.paymentAmount ?? 0); setPaymentCashboxId(draft.paymentCashboxId ?? 0); setPaymentDate(draft.paymentDate ?? paymentDate); setPaymentExchangeRate(draft.paymentExchangeRate ?? ""); setCurrency(draft.currency ?? "SYP"); setExchangeRate(draft.exchangeRate ?? 1); setRestoredDraft(!isTab); setDraftInitialized(true);
+    setSupplierId(draft.supplierId ?? 0); setInvoiceNumber(draft.invoiceNumber ?? ""); setInvoiceDate(draft.invoiceDate ?? invoiceDate); setInvoiceType(draft.invoiceType ?? "standard"); setDiscount(draft.discount ?? 0); setTransportCost(draft.transportCost ?? 0); setTransportCostBearer(draft.transportCostBearer ?? "company"); setEmptyingCost(draft.emptyingCost ?? 0); setEmptyingCostBearer(draft.emptyingCostBearer ?? "company"); setNotes(draft.notes ?? ""); setGrossWeight(draft.grossWeight ?? ""); setItems(Array.isArray(draft.items) && draft.items.length > 0 ? draft.items.map((row: any) => ({ ...emptyItem(), ...row, stock_weight: Number(row.stock_weight ?? 0), notes: String(row.notes ?? "") })) : [emptyItem()]); setPaymentAmount(draft.paymentAmount ?? 0); setPaymentCashboxId(draft.paymentCashboxId ?? 0); setPaymentDate(draft.paymentDate ?? paymentDate); setPaymentExchangeRate(draft.paymentExchangeRate ?? ""); setCurrency(draft.currency ?? "SYP"); setExchangeRate(draft.exchangeRate ?? 1); setRestoredDraft(!isTab); setDraftInitialized(true);
   }, [isEdit, draftKey, draftInitialized]);
 
   useEffect(() => {
@@ -229,6 +230,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
       emptyingCost,
       emptyingCostBearer,
       notes,
+      grossWeight,
       items,
       paymentAmount,
       paymentCashboxId,
@@ -301,6 +303,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
     emptyingCost,
     emptyingCostBearer,
     notes,
+    grossWeight,
     items,
     paymentAmount,
     paymentCashboxId,
@@ -788,6 +791,7 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
         emptying_cost_bearer: !isConsignment ? emptyingCostBearer : undefined,
 
         notes: notes || undefined,
+        gross_weight: grossWeight.trim() !== "" && Number(grossWeight) > 0 ? Number(grossWeight) : null,
 
         items: items.map((item) => ({
           product_id: item.product_id,
@@ -998,6 +1002,23 @@ export default function PurchaseFormPage({ tabId }: { tabId?: string } = {}) {
                       | "standard"
                       | "consignment",
                   )
+                }
+              />
+            </FormField>
+
+            <FormField
+              label="قائم"
+              htmlFor="grossWeight"
+            >
+              <Input
+                id="grossWeight"
+                type="number"
+                min="0"
+                step="any"
+                value={grossWeight}
+                placeholder="اختياري — وزن الشحنة الكلي"
+                onChange={(e) =>
+                  setGrossWeight(e.target.value)
                 }
               />
             </FormField>

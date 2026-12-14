@@ -76,6 +76,31 @@ async function ensureStockWeightColumn(db, tableName) {
 }
 
 /**
+ * Ensure `gross_weight` column exists on `purchase_invoices` or `sale_invoices` at runtime.
+ * @param {object} db
+ * @param {'purchase_invoices'|'sale_invoices'} tableName
+ */
+async function ensureInvoiceGrossWeightColumn(db, tableName) {
+    if (!db || (tableName !== 'purchase_invoices' && tableName !== 'sale_invoices')) return;
+    let tableSet = ensuredColumnsCache.get(db);
+    if (!tableSet) {
+        tableSet = new Set();
+        ensuredColumnsCache.set(db, tableSet);
+    }
+    const cacheKey = `${tableName}:gross_weight`;
+    if (tableSet.has(cacheKey)) return;
+
+    const columns = await dbAll(db, `PRAGMA table_info(${tableName})`);
+    if (columns.length > 0) {
+        const hasColumn = columns.some((col) => String(col.name) === 'gross_weight');
+        if (!hasColumn) {
+            await dbRun(db, `ALTER TABLE ${tableName} ADD COLUMN gross_weight DECIMAL(15, 3) DEFAULT NULL`);
+        }
+        tableSet.add(cacheKey);
+    }
+}
+
+/**
  * Ensure `initial_balance` column exists on `customers` or `suppliers` at runtime.
  * @param {object} db
  * @param {'customers'|'suppliers'} tableName
@@ -361,6 +386,7 @@ module.exports = {
     normalizeAmount,
     normalizeWeight,
     ensureStockWeightColumn,
+    ensureInvoiceGrossWeightColumn,
     ensurePartyInitialBalanceColumn,
     validateDate,
     calculateInvoiceTotals,

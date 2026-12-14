@@ -15,6 +15,7 @@ const {
     normalizeAmount,
     normalizeWeight,
     ensureStockWeightColumn,
+    ensureInvoiceGrossWeightColumn,
     calculateInvoiceTotals,
     calculatePaymentState,
     generateInvoiceNumber,
@@ -109,6 +110,7 @@ class SaleInvoiceController {
             initial_payment,
             currency,
             exchange_rate,
+            gross_weight,
         } = input ?? {};
 
         if (!Array.isArray(items) || items.length === 0) {
@@ -119,6 +121,7 @@ class SaleInvoiceController {
 
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'sale_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'sale_invoices');
 
         try {
             await dbRun(db, 'BEGIN TRANSACTION');
@@ -197,17 +200,21 @@ class SaleInvoiceController {
             // 7. Insert sale invoice
             const invoiceCurrency = normalizeCurrency(currency);
             const invoiceRate = normalizeExchangeRate(invoiceCurrency, exchange_rate);
+            const normalizedGrossWeight =
+                gross_weight !== undefined && gross_weight !== null && gross_weight !== '' && Number(gross_weight) > 0
+                    ? normalizeWeight(gross_weight, 'قائم')
+                    : null;
 
             const { lastID: invoiceId } = await dbRun(db,
                 `INSERT INTO sale_invoices
                    (invoice_number, customer_id, sale_type_id, invoice_date,
                     subtotal, discount, discount_amount, total, paid_amount, remaining_amount, status, notes,
-                    currency, exchange_rate,
+                    currency, exchange_rate, gross_weight,
                     created_at, updated_at)
-                 VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 0, ?, 'confirmed', ?, ?, ?, datetime('now'), datetime('now'))`,
+                 VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 0, ?, 'confirmed', ?, ?, ?, ?, datetime('now'), datetime('now'))`,
                 [invNumber, customer_id ?? null, validatedDate,
                  subtotal, discountAmount, discountAmount, totalAmount, totalAmount, notes ?? null,
-                 invoiceCurrency, invoiceRate]
+                 invoiceCurrency, invoiceRate, normalizedGrossWeight]
             );
 
             // 8. Insert items + deduct unified product stock + create stock movements
@@ -337,12 +344,13 @@ class SaleInvoiceController {
 
     async updateSaleInvoice(id, input, userId) {
         if (!id) throw { code: 'VALIDATION_ERROR', message: 'رقم الفاتورة مطلوب' };
-        const { customer_id, invoice_number, invoice_date, discount_amount = 0, notes, items, currency, exchange_rate } = input ?? {};
+        const { customer_id, invoice_number, invoice_date, discount_amount = 0, notes, items, currency, exchange_rate, gross_weight } = input ?? {};
         if (!Array.isArray(items) || items.length === 0) throw { code: 'SALE_ITEM_INVALID', message: 'يجب إضافة صنف واحد على الأقل' };
 
         const db = await dbmanager.init();
         await ensureInvoiceEditAuditColumns(db);
         await ensureStockWeightColumn(db, 'sale_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'sale_invoices');
         try {
             await dbRun(db, 'BEGIN TRANSACTION');
             const oldInvoice = await dbGet(db, 'SELECT * FROM sale_invoices WHERE id = ?', [id]);
@@ -459,14 +467,21 @@ class SaleInvoiceController {
                 );
             }
 
+            const normalizedGrossWeight =
+                gross_weight === undefined
+                    ? (oldInvoice.gross_weight ?? null)
+                    : (gross_weight !== null && gross_weight !== '' && Number(gross_weight) > 0
+                        ? normalizeWeight(gross_weight, 'قائم')
+                        : null);
+
             await dbRun(
                 db,
                 `UPDATE sale_invoices
                  SET invoice_number = ?, customer_id = ?, invoice_date = ?, subtotal = ?, discount = ?, discount_amount = ?,
-                     total = ?, remaining_amount = ?, status = ?, notes = ?, currency = ?, exchange_rate = ?,
+                     total = ?, remaining_amount = ?, status = ?, notes = ?, currency = ?, exchange_rate = ?, gross_weight = ?,
                      is_edited = 1, edit_count = COALESCE(edit_count, 0) + 1, last_edited_at = datetime('now'), last_edited_by = ?, updated_at = datetime('now')
                  WHERE id = ?`,
-                [invNumber, customer_id ?? null, validatedDate, subtotal, discountAmount, discountAmount, totalAmount, remainingAmount, status, notes ?? null, nextCurrency, nextRate, userId ?? null, id]
+                [invNumber, customer_id ?? null, validatedDate, subtotal, discountAmount, discountAmount, totalAmount, remainingAmount, status, notes ?? null, nextCurrency, nextRate, normalizedGrossWeight, userId ?? null, id]
             );
 
             const newData = {
@@ -500,6 +515,7 @@ class SaleInvoiceController {
         if (!id) throw { code: 'VALIDATION_ERROR', message: 'ID مطلوب' };
         const db = await dbmanager.init();
         await ensureStockWeightColumn(db, 'sale_invoice_items');
+        await ensureInvoiceGrossWeightColumn(db, 'sale_invoices');
 
         const invoice = await dbGet(db, 'SELECT * FROM sale_invoices WHERE id = ?', [id]);
         if (!invoice) throw { code: 'NOT_FOUND', message: 'فاتورة البيع غير موجودة' };

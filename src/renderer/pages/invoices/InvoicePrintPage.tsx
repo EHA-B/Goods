@@ -456,6 +456,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
           title="فاتورة المبيعات"
           invoiceNumber={saleDetails.invoice.invoice_number}
           invoiceDate={saleDetails.invoice.invoice_date}
+          grossWeight={saleDetails.invoice.gross_weight}
           partyLabel="الزبون"
           partyName={saleDetails.customer?.name ?? "بيع نقدي"}
           statusLabel={saleStatus[saleDetails.invoice.status] ?? saleDetails.invoice.status}
@@ -495,6 +496,7 @@ export default function InvoicePrintPage({ type }: { type: "sale" | "purchase" }
           title="فاتورة المشتريات"
           invoiceNumber={purchaseDetails.invoice.invoice_number}
           invoiceDate={purchaseDetails.invoice.invoice_date}
+          grossWeight={purchaseDetails.invoice.gross_weight}
           partyLabel="المورد"
           partyName={purchaseDetails.supplier?.name ?? "-"}
           statusLabel={purchaseStatus[purchaseDetails.invoice.status] ?? purchaseDetails.invoice.status}
